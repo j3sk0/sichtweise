@@ -53,7 +53,7 @@ small{color:#5b6b84}
 .seg{display:flex;flex:none;background:#ffffffb0;border-radius:12px;padding:2px;gap:2px}
 .seg button{box-shadow:none}
 #more{top:60px;right:8px;width:min(560px,94vw);max-height:70vh;overflow:auto;z-index:3}
-@media (max-width:640px){#top .t{display:none}#top .on .t{display:inline}#top button{padding:9px 10px;font-size:18px}}
+@media (max-width:640px){#top .t{display:none}#top .on .t{display:inline}#top button{padding:9px 7px;font-size:18px}#homeBtn{display:none}}
 #tools,#edit,#present{left:8px;right:8px;bottom:80px;max-height:36vh;overflow:auto}
 #present{display:flex;gap:8px;align-items:center}
 #present div{flex:1;min-width:0}
@@ -141,7 +141,7 @@ small{color:#5b6b84}
   <div class="row"><b>Ort</b><button id="back">📍 Andere Adresse</button><button id="sv">👀 Street View</button><button id="aerial">🛰️ Luftbild</button><button id="photo">🏠 Hausfoto</button><input type="file" id="photoFile" accept="image/*" hidden></div>
   <div class="row"><b>Blick</b><button data-view="plan">⬇️ Plan von oben</button><button data-view="adult">🧑 Als Erwachsener</button><button id="pipBtn" class="on">🪟 Kleiner 2. Blick</button></div>
   <div class="row"><b>Sichern</b><button id="save">💾 Speichern</button><button id="share">📤 Teilen</button><button id="shot">📷 Bild</button><button id="rec">⏺ Video</button></div>
-  <div class="row"><b>Steuern</b><button id="pairBtn">📱 Handy als Fernbedienung</button></div>
+  <div class="row"><b>Steuern</b><button id="homeBtn2">⌂ Startseite</button><button id="pairBtn">📱 Handy als Fernbedienung</button></div>
 </div>
 <div id="pip" hidden><span></span></div>
 <div id="info" class="box" hidden></div>
@@ -1648,7 +1648,7 @@ function go(target) {
   $('#home').hidden = true; $('#start').hidden = false;
 }
 $$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
-$('#homeBtn').onclick = $('#learnBack').onclick = $('#cancel').onclick = goHome;
+$('#homeBtn2').onclick = $('#homeBtn').onclick = $('#learnBack').onclick = $('#cancel').onclick = goHome;
 $('#back').onclick = () => { hideUI(); wanted = mode; $('#start').hidden = false; };
 $('#shot').onclick = () => el.toBlob(b => download('sichtweise.png', b));
 
