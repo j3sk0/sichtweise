@@ -79,6 +79,16 @@ small{color:#5b6b84}
 #boom canvas{width:96px;height:96px}
 #boom p{margin:8px 0;white-space:pre-line}
 #boom button{margin:4px}
+#pair{position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:92vh;overflow:auto;text-align:center}
+#pair[hidden],#remote[hidden]{display:none}
+#qr{width:min(300px,70vw);image-rendering:pixelated}
+#remote{position:fixed;inset:0;z-index:9;background:#10233f;color:#fff;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+#remote p{margin:0}
+#remote .r{display:flex;flex-wrap:wrap;gap:6px}
+#remote .walk{margin-top:auto;display:flex;justify-content:space-between;align-items:end;gap:10px}
+#remote .cross{display:grid;grid-template-columns:repeat(3,64px);grid-auto-rows:64px;gap:6px}
+#remote .turn{display:grid;grid-template-columns:repeat(2,64px);grid-auto-rows:64px;gap:6px}
+#remote .walk button{font-size:24px;padding:0;touch-action:none}
 #attr{position:fixed;background:#fffd;padding:0 4px;z-index:2;left:8px;bottom:3px;font-size:11px}
 [hidden]{display:none!important}
 </style>
@@ -119,13 +129,19 @@ small{color:#5b6b84}
 </div>
 
 <div id="top" hidden>
-  <button id="homeBtn" aria-label="Startseite">⌂</button><button id="back">Adresse</button><button id="menu">☰ Menü</button>
+  <button id="homeBtn" aria-label="Startseite">⌂</button><button id="back">Adresse</button><button id="pairBtn">📱 Fernbedienung</button><button id="menu">☰ Menü</button>
   <button data-view="map">🗺️ Oben</button><button data-view="plan">⬇️ Plan</button><button data-view="child">🧒 Kind – selbst laufen</button><button data-view="adult">🧑 Erwachsen</button><button data-view="driver">🚗 Fahrer</button><button data-view="bike">🚲 Radfahrer</button><button data-view="split">🎞 Alle Blicke</button>
   <button id="pipBtn" class="on">🪟 2. Blick</button><button id="aerial">🛰️ Luftbild</button><button id="photo">🏠 Hausfoto</button><input type="file" id="photoFile" accept="image/*" hidden><button id="save">💾 Speichern</button><button id="shot">📷 Bild</button><button id="rec">⏺ Video</button><button id="sv">👀 Street View</button>
 </div>
 <div id="pip" hidden><span></span></div>
 <div id="info" class="box" hidden></div>
 <div id="flash" hidden></div>
+<div id="pair" class="box" role="dialog" aria-label="Fernbedienung" hidden><b>📱 Handy als Fernbedienung</b><p id="pairMsg" aria-live="polite"></p><img id="qr" alt="QR-Code zum Verbinden" hidden><p><small>🎮 Controller: einfach per USB oder Bluetooth anschließen und eine Taste drücken.</small></p><button id="pairClose">Schließen</button> <button id="pairOff">Verbindung trennen</button></div>
+<div id="remote" hidden><b>SichtWeise · Fernbedienung</b><p id="remoteMsg" aria-live="polite">Verbinde …</p>
+<div class="r" id="rViews"></div><div class="r" id="rScen"></div>
+<div class="r"><button data-c="back">⏪</button><button data-c="pause">⏯</button><button data-c="fwd">⏩</button><button data-c="slow">🐢 Zeitlupe</button><button data-c="ok">✔ Weiter</button><button data-c="close">✖ Meldung zu</button></div>
+<div class="walk"><div class="cross"><button data-r="KeyW" style="grid-area:1/2" aria-label="vorwärts">▲</button><button data-r="KeyA" style="grid-area:2/1" aria-label="links">◀</button><button data-r="KeyS" style="grid-area:2/2" aria-label="rückwärts">▼</button><button data-r="KeyD" style="grid-area:2/3" aria-label="rechts">▶</button></div>
+<div class="turn"><button data-r="ArrowLeft" aria-label="nach links schauen">↺</button><button data-r="ArrowRight" aria-label="nach rechts schauen">↻</button></div></div></div>
 <div id="boom" class="box" role="alertdialog" aria-labelledby="boomTitle" hidden></div>
 <div id="grid" hidden><span></span><span></span><span></span><span></span></div>
 
@@ -598,7 +614,9 @@ function clearActors() {
 let view = 'map', sky = 'day', speed = 30, wet = false, wear = 'dark', mode = 'ueben', pipOn = true, feature = null, light = {t: -1}, paused = false, tool = null, game = null;
 const me = {x: 0, z: 0, yaw: 0, pitch: -.05};
 const keys = new Set();
-const axis = (plus, minus) => (plus.some(k => keys.has(k)) ? 1 : 0) - (minus.some(k => keys.has(k)) ? 1 : 0);
+const padKeys = new Set(), remoteKeys = new Set();   // Controller und Handy wirken wie gedrückte Tasten
+const held = k => keys.has(k) || padKeys.has(k) || remoteKeys.has(k);
+const axis = (plus, minus) => (plus.some(held) ? 1 : 0) - (minus.some(held) ? 1 : 0);
 const walking = () => view === 'child' || view === 'adult';
 const curb = () => focus.width / 2 + .5;
 function placeChild() {
@@ -1012,6 +1030,8 @@ function drawAll(car, bike) {
 let last = performance.now(), frame = 0;
 renderer.setAnimationLoop(now => {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (performance.now() - remoteSeen > 700) remoteKeys.clear();
+  pollPad(dt);
   if (!focus || !$('#home').hidden || !$('#learn').hidden || !$('#start').hidden) return;
   const turn = axis(['ArrowLeft'], ['ArrowRight']);
   if (walking() && turn) me.yaw += turn * 1.8 * dt;
@@ -1065,6 +1085,124 @@ renderer.setAnimationLoop(now => {
     renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
   }
 });
+
+// ---------- Controller und Handy-Fernbedienung ----------
+const inScene = () => !!focus && $('#home').hidden && $('#learn').hidden && $('#start').hidden;
+function command(c, v) {
+  if (!inScene()) return;
+  const click = id => $(id).click();
+  if (c === 'pause') click('#pause');
+  else if (c === 'back') click('#back2');
+  else if (c === 'fwd') click('#fwd2');
+  else if (c === 'slow') $('#rate').value = $('#rate').value === '0.25' ? '1' : '0.25';
+  else if (c === 'close') { boomOff(); $('#info').hidden = true; }
+  else if (c === 'ok') click($('#boom').hidden ? '#pause' : '#boom button');
+  else if (c === 'view' && VIEWS.some(([id]) => id === v)) click(`[data-view="${v}"]`);
+  else if (c === 'scen' && mode === 'ueben' && Object.hasOwn(SCENARIOS, v)) scenario(v);
+  else if (c === 'game' && mode === 'ueben') startGame();
+}
+const VIEWS = [['map', '🗺️ Oben'], ['child', '🧒 Kind'], ['driver', '🚗 Fahrer'], ['bike', '🚲 Rad'], ['split', '🎞 Alle']];
+// Wer läuft, ist automatisch in der Kind-Ansicht
+const walkNow = set => { if (set.size && inScene() && !walking()) command('view', 'child'); };
+
+// Controller (Standardbelegung): linker Stick laufen, rechter schauen, A Weiter, B zu, X Situation, Y Ansicht, LB/RB spulen
+let padBefore = [], scenNo = 0, viewNo = 0;
+function pollPad(dt) {
+  const gp = [...(navigator.getGamepads?.() || [])].find(Boolean);
+  const was = padKeys.size;
+  padKeys.clear();
+  if (!gp) return;
+  const [lx = 0, ly = 0, rx = 0, ry = 0] = gp.axes, on = i => !!gp.buttons[i]?.pressed;
+  for (const [k, active] of [['KeyW', ly < -.35 || on(12)], ['KeyS', ly > .35 || on(13)], ['KeyA', lx < -.35 || on(14)], ['KeyD', lx > .35 || on(15)], ['ArrowLeft', rx < -.35], ['ArrowRight', rx > .35]]) if (active) padKeys.add(k);
+  if (!was) walkNow(padKeys);
+  if (walking() && Math.abs(ry) > .35) me.pitch = clamp(me.pitch - ry * dt, -.8, .6);
+  const hit = i => on(i) && !padBefore[i];
+  if (hit(0)) command('ok');
+  if (hit(1)) command('close');
+  if (hit(2)) command('scen', Object.keys(SCENARIOS)[++scenNo % Object.keys(SCENARIOS).length]);
+  if (hit(3)) command('view', VIEWS[++viewNo % VIEWS.length][0]);
+  if (hit(4)) command('back');
+  if (hit(5)) command('fwd');
+  if (hit(9)) command('pause');
+  padBefore = gp.buttons.map(b => b.pressed);
+}
+addEventListener('gamepadconnected', () => { if (inScene()) info('🎮 Controller verbunden', 'Linker Stick: laufen\nRechter Stick: schauen\nA: Weiter / Pause\nB: Meldung schließen\nX: nächste Situation\nY: nächste Ansicht\nLB / RB: spulen'); });
+
+// Handy: direkte Verbindung (WebRTC); die Vermittlung läuft über den öffentlichen PeerJS-Dienst
+const PEER_OPT = {};
+const LIBS = [['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'],
+  ['https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k']];
+const loadLibs = () => Promise.all(LIBS.map(([src, integrity]) => new Promise((ok, bad) =>
+  document.head.append(h('script', {src, integrity, crossOrigin: 'anonymous', onload: ok, onerror: () => bad(new Error('Baustein nicht geladen'))})))));
+const MOVES = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight'];
+let peer = null, remoteLink = null, remoteSeen = 0;
+function fromRemote(d) {
+  if (!d || typeof d.c !== 'string') return;
+  if (d.c !== 'keys') return command(d.c, d.v);
+  const was = remoteKeys.size;
+  remoteKeys.clear(); remoteSeen = performance.now();
+  if (Array.isArray(d.k)) for (const k of d.k) if (MOVES.includes(k)) remoteKeys.add(k);
+  if (!was) walkNow(remoteKeys);
+}
+const pairMsg = t => $('#pairMsg').textContent = t;
+function pairOff() { peer?.destroy(); peer = remoteLink = null; remoteKeys.clear(); $('#qr').hidden = true; $('#pairBtn').classList.remove('on'); }
+async function pair() {
+  $('#pair').hidden = false;
+  if (peer) return;
+  if (!location.protocol.startsWith('http')) return pairMsg('Das geht nur auf der Webseite, nicht aus einer Datei heraus.');
+  pairMsg('Wird vorbereitet …');
+  try { if (!window.Peer) await loadLibs(); } catch (e) { return pairMsg('Keine Verbindung möglich: ' + e.message); }
+  if (peer) return;
+  // Zufällige, nicht erratbare Kennung; wer sie nicht kennt, kann nichts steuern
+  const id = 'sw-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+  peer = new Peer(id, PEER_OPT);
+  peer.on('open', () => {
+    const url = location.href.split('#')[0] + '#remote=' + id, code = qrcode(0, 'M');
+    code.addData(url); code.make();
+    $('#qr').src = code.createDataURL(6, 12); $('#qr').dataset.url = url; $('#qr').hidden = false;
+    pairMsg('Mit der Handy-Kamera scannen. Am besten, bevor die Klasse den Code sieht: Der Erste, der scannt, steuert.');
+  });
+  peer.on('connection', c => {
+    c.on('open', () => {
+      if (remoteLink?.open && remoteLink !== c) return c.close();
+      remoteLink = c; $('#qr').hidden = true; $('#pair').hidden = true; $('#pairBtn').classList.add('on');
+      pairMsg('✅ Handy verbunden.');
+      c.on('data', d => { if (remoteLink === c) fromRemote(d); });
+      c.on('close', () => { if (remoteLink === c) { pairOff(); pairMsg('Handy getrennt. Für ein neues Handy erneut auf „Fernbedienung“ tippen.'); } });
+    });
+  });
+  peer.on('error', e => { pairOff(); pairMsg('Verbindung nicht möglich (' + e.type + '). Manche Schulnetze sperren das.'); });
+}
+$('#pairBtn').onclick = pair;
+$('#pairClose').onclick = () => $('#pair').hidden = true;
+$('#pairOff').onclick = () => { pairOff(); pairMsg('Getrennt.'); };
+
+// Diese Seite auf dem Handy (nach dem Scannen)
+async function startRemote(id) {
+  $('#home').hidden = true; $('#remote').hidden = false;
+  const say = t => $('#remoteMsg').textContent = t;
+  try { await loadLibs(); } catch (e) { return say('Keine Verbindung möglich: ' + e.message); }
+  const phone = new Peer(PEER_OPT), down = new Set();
+  let link = null;
+  const send = d => { if (link?.open) link.send(d); };
+  const sendKeys = () => send({c: 'keys', k: [...down]});
+  phone.on('open', () => {
+    link = phone.connect(id, {reliable: true});
+    link.on('open', () => say('✅ Verbunden. Am Bildschirm muss eine Straße geöffnet sein.'));
+    link.on('close', () => say('Getrennt. Am Bildschirm neuen Code anzeigen und scannen.'));
+  });
+  phone.on('error', e => say('Verbindung nicht möglich (' + e.type + '). Code neu scannen.'));
+  for (const [v, text] of VIEWS) $('#rViews').append(h('button', {textContent: text, onclick: () => send({c: 'view', v})}));
+  for (const v of Object.keys(SCENARIOS)) $('#rScen').append(h('button', {textContent: v, onclick: () => send({c: 'scen', v})}));
+  $('#rScen').append(h('button', {textContent: '🎮 Spiel', onclick: () => send({c: 'game'})}));
+  for (const b of $$('[data-c]')) b.onclick = () => send({c: b.dataset.c});
+  for (const b of $$('[data-r]')) {
+    b.addEventListener('pointerdown', () => { down.add(b.dataset.r); sendKeys(); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { if (down.delete(b.dataset.r)) sendKeys(); });
+  }
+  setInterval(() => { if (down.size) sendKeys(); }, 200);   // Lebenszeichen: ohne Signal lässt die Tafel los
+  document.addEventListener('visibilitychange', () => { down.clear(); sendKeys(); });
+}
 
 // ---------- Bedienung ----------
 let down = null;
@@ -1364,7 +1502,7 @@ function showSaved() {
 }
 
 // ---------- Start ----------
-const UI = ['#boom', '#flash', '#top', '#time', '#attr', '#tools', '#edit', '#move', '#look', '#info', '#pip', '#present'];
+const UI = ['#pair', '#boom', '#flash', '#top', '#time', '#attr', '#tools', '#edit', '#move', '#look', '#info', '#pip', '#present'];
 function hideUI() { for (const id of UI) $(id).hidden = true; setPaused(true); keys.clear(); tool = null; drawing = false; game = null; }
 function goHome() { hideUI(); $('#start').hidden = $('#learn').hidden = $('#saved').hidden = true; $('#home').hidden = false; }
 function enter(m, fresh = true) {
@@ -1421,6 +1559,9 @@ $('#here').onclick = () => {
   navigator.geolocation.getCurrentPosition(p => open(p.coords.latitude, p.coords.longitude), () => say('Standort nicht freigegeben. Bitte Adresse eingeben.'), {timeout: 10000});
 };
 $('#demo').onclick = () => open(0, 0, demoData());
+
+const remoteId = /^#remote=(sw-[0-9a-f]{24})$/.exec(location.hash)?.[1];
+if (remoteId) startRemote(remoteId);
 </script>
 </body>
 </html>
