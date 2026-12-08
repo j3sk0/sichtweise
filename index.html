@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SichtWeise – Ich und der Straßenverkehr</title>
+<style>
+:root{--ink:#10233f;--accent:#ffb703;--blue:#1d6fd6}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#9fd0f5}
+canvas{display:block}
+body>canvas{touch-action:none}
+button,input,select,textarea{font:inherit;color:var(--ink)}
+button,select{border:0;border-radius:10px;padding:9px 12px;background:#fff;cursor:pointer;box-shadow:0 1px 4px #0b1b3333;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button:hover{filter:brightness(.96)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue)}
+button.on{background:var(--ink);color:#fff}
+input[type=text],textarea,#q{border:2px solid #c9d3e0;border-radius:10px;padding:9px;width:100%;background:#fff}
+.box{position:fixed;background:#fffffff5;border-radius:16px;padding:10px;box-shadow:0 6px 24px #0b1b3340}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:5px 0}
+.row>b{width:82px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#5b6b84}
+small{color:#5b6b84}
+#home,#learn{position:fixed;inset:0;overflow:auto;z-index:5;background:linear-gradient(160deg,#10233f,#1d4e89);padding:20px}
+.wrap{max-width:900px;margin:0 auto}
+.logo{color:#fff;font-size:clamp(34px,9vw,60px);font-weight:800;margin:24px 0 0;letter-spacing:-.02em}
+.logo span{color:var(--accent)}
+.sub{color:#cfe0ff;margin:0 0 22px;font-size:18px}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.tiles button{text-align:left;padding:18px;border-radius:18px;border-top:6px solid var(--accent)}
+.tiles i{font-style:normal;font-size:38px;display:block}
+.tiles strong{display:block;font-size:22px}
+#start{top:50%;left:50%;transform:translate(-50%,-50%);width:min(480px,94vw);max-height:92vh;overflow:auto;z-index:4}
+#q{margin-bottom:8px}
+#hits button{display:block;width:100%;text-align:left;margin-top:6px}
+#tabs{position:sticky;top:-20px;background:#10233f;padding:10px 0;display:flex;gap:6px;overflow-x:auto;z-index:1}
+#tabs button{flex:none}
+#lesson{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));align-items:start}
+#lesson article{background:#fff;border-radius:16px;padding:14px}
+#lesson h3{margin:0 0 8px}
+#lesson p{margin:6px 0;white-space:pre-line}
+#lesson article>canvas,#lesson article div>canvas{margin:0 auto 8px;max-width:128px}
+#lesson article>canvas.wide{max-width:100%;border-radius:10px}
+#lesson article input[type=range]{width:100%}
+#lesson article div>button{display:block;width:100%;margin-top:6px}
+#lesson article:has(.wide),#lesson article:has(.bar){grid-column:1/-1}
+.check{display:block;padding:7px 0}
+.check input{width:20px;height:20px;vertical-align:middle}
+.big{font-weight:700}
+.bar{display:flex;height:34px;background:#eef1f6;border-radius:8px;overflow:hidden}
+.bar span{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden}
+#top{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+#top button{flex:none}
+#tools,#edit,#present{left:8px;right:8px;bottom:80px;max-height:36vh;overflow:auto}
+#present{display:flex;gap:8px;align-items:center}
+#present div{flex:1;min-width:0}
+#time{left:8px;right:8px;bottom:20px;padding:6px;display:flex;gap:6px;align-items:center}
+#time input{flex:1;min-width:40px}
+#time span{font-variant-numeric:tabular-nums;font-size:13px}
+#time select,#time button{padding:7px 8px}
+#info{top:60px;right:8px;width:min(330px,56vw);max-height:30vh;overflow:auto;font-size:14px}
+#pip{position:fixed;top:60px;left:8px;width:min(340px,40vw);aspect-ratio:16/10;border:3px solid #fff;border-radius:10px;pointer-events:none;box-shadow:0 4px 16px #0006}
+#pip span{position:absolute;left:0;bottom:0;background:#10233fd9;color:#fff;font-size:12px;padding:2px 8px;border-radius:0 8px 0 6px}
+.pad{position:fixed;bottom:84px;display:grid;gap:6px;grid-template-columns:repeat(var(--n),58px)}
+.pad button{height:54px;font-size:22px;padding:0;touch-action:none;background:#ffffffd9}
+#move{left:12px;--n:3}
+#look{right:12px;--n:2}
+#tools:not([hidden])~.pad,#edit:not([hidden])~.pad{display:none}
+#speed{flex:1;min-width:140px;max-width:300px}
+#stopbar{flex:1 1 100%;max-width:560px;height:22px}
+.swatch{width:30px;height:30px;padding:0;border-radius:50%;border:3px solid #fff}
+.swatch.on{border-color:var(--ink)}
+#grid{position:fixed;top:60px;left:0;right:0;bottom:80px;display:grid;grid-template:1fr 1fr/1fr 1fr;gap:2px;pointer-events:none}
+#grid span{border:1px solid #fff;align-self:stretch;position:relative;font-size:12px;color:#10233f;padding:2px 8px;text-shadow:0 0 4px #fff,0 0 4px #fff;font-weight:700}
+#attr{position:fixed;background:#fffd;padding:0 4px;z-index:2;left:8px;bottom:3px;font-size:11px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="home"><div class="wrap">
+  <h1 class="logo">Sicht<span>Weise</span></h1>
+  <p class="sub">Ich und der Straßenverkehr · sehen und gesehen werden · von JBB Labs</p>
+  <div class="tiles">
+    <button data-go="ueben"><i>🚸</i><strong>Üben</strong>Deine Straße in 3D: Situationen durchspielen, mit Blick von Kind und Fahrer.</button>
+    <button data-go="lernen"><i>📚</i><strong>Lernen</strong>Regeln, Schilder, Sichtbarkeit, Fahrrad-Check und Anhalteweg.</button>
+    <button data-go="nach"><i>📐</i><strong>Nachstellen</strong>Unfall oder Gefahrenstelle skizzieren, abspielen und speichern.</button>
+    <button data-go="saved"><i>📂</i><strong>Gespeichert</strong>Situationen öffnen, vorführen, weitergeben.</button>
+  </div>
+  <div id="saved" class="box" style="position:static;margin-top:12px" hidden></div>
+</div></div>
+
+<div id="learn" hidden><div class="wrap">
+  <nav id="tabs"><button id="learnBack">⌂</button></nav>
+  <div id="lesson"></div>
+  <p style="color:#cfe0ff;font-size:13px">Kurz zusammengefasst, ersetzt weder Verkehrsunterricht noch Rechtsberatung. Quellen:
+  <a style="color:#fff" href="https://www.dvr.de/mensch-im-verkehr/kinder-junges-fahren/kinder" target="_blank" rel="noopener">DVR</a> ·
+  <a style="color:#fff" href="https://www.verkehrswacht.de" target="_blank" rel="noopener">Deutsche Verkehrswacht</a> ·
+  <a style="color:#fff" href="https://www.adac.de/verkehr/verkehrssicherheit/kindersicherheit/schulweg/sichtbarkeit-strassenverkehr/" target="_blank" rel="noopener">ADAC</a> ·
+  <a style="color:#fff" href="https://www.gesetze-im-internet.de/stvo_2013/" target="_blank" rel="noopener">StVO</a> ·
+  <a style="color:#fff" href="https://www.gesetze-im-internet.de/stvzo_2012/__67.html" target="_blank" rel="noopener">StVZO</a></p>
+</div></div>
+
+<div id="start" class="box" hidden>
+  <h2 style="margin:4px 0">Wo soll es sein?</h2>
+  <form id="form">
+    <input id="q" placeholder="Straße Hausnummer, Ort" required aria-label="Adresse">
+    <div class="row"><button class="on">Adresse suchen</button><button type="button" id="here">📍 Mein Standort</button><button type="button" id="demo">Demo-Straße</button><button type="button" id="cancel">Zurück</button></div>
+  </form>
+  <div id="msg" role="status"></div>
+  <div id="hits"></div>
+  <p><small>Die Suche schickt die Adresse an photon.komoot.io, die Koordinaten gehen an einen Overpass-Kartenserver. Das 3D-Bild ist ein Modell: Hecken, parkende Autos und Schilder können fehlen.</small></p>
+</div>
+
+<div id="top" hidden>
+  <button id="homeBtn" aria-label="Startseite">⌂</button><button id="back">Adresse</button><button id="menu">☰ Menü</button>
+  <button data-view="map">🗺️ Oben</button><button data-view="plan">⬇️ Plan</button><button data-view="child">🧒 Kind</button><button data-view="adult">🧑 Erwachsen</button><button data-view="driver">🚗 Fahrer</button><button data-view="bike">🚲 Radfahrer</button><button data-view="split">🎞 Alle Blicke</button>
+  <button id="pipBtn" class="on">🪟 2. Blick</button><button id="aerial">🛰️ Luftbild</button><button id="photo">🏠 Hausfoto</button><input type="file" id="photoFile" accept="image/*" hidden><button id="save">💾 Speichern</button><button id="shot">📷 Bild</button><button id="rec">⏺ Video</button><button id="sv">👀 Street View</button>
+</div>
+<div id="pip" hidden><span></span></div>
+<div id="info" class="box" hidden></div>
+<div id="grid" hidden><span></span><span></span><span></span><span></span></div>
+
+<div id="tools" class="box" hidden>
+  <div class="row"><b>Situation</b><span id="scen" class="row"></span><button id="game">🎮 Spiel: Über die Straße</button><button id="press" hidden>🚦 Ampelknopf drücken</button></div>
+  <div class="row"><b>Hinstellen</b>
+    <button data-place="drive">🚗 Fährt</button><button data-place="park">🅿️ Parkt</button><button data-place="van">🚚 Transporter</button><button data-place="bike">🚲 Rad</button><button data-place="person">🚶 Person</button><button data-place="spot">📍 Übungsstelle</button><button id="clear">🗑 Leeren</button></div>
+  <div class="row"><b>Sicht</b>
+    <button data-sky="day">☀️ Tag</button><button data-sky="dusk">🌆 Dämmerung</button><button data-sky="night">🌙 Nacht</button><button data-sky="fog">🌫️ Nebel</button><button id="rain">🌧 Nässe</button></div>
+  <div class="row"><b>Kleidung</b><button data-wear="dark">Dunkel</button><button data-wear="light">Hell</button><button data-wear="reflect">🦺 Reflektoren</button><small id="sightText"></small></div>
+  <div class="row"><b>Tempo</b><input type="range" id="speed" min="10" max="100" step="5" value="30" aria-label="Tempo der Autos in km/h"><span id="stop"></span><div id="stopbar" class="bar"></div></div>
+</div>
+
+<div id="edit" class="box" hidden>
+  <div class="row"><b>Neu</b><button data-add="car">🚗 Auto</button><button data-add="van">🚐 Transporter</button><button data-add="truck">🚛 LKW</button><button data-add="bike">🚲 Rad</button><button data-add="person">🚶 Person</button>
+    <select id="signAdd" aria-label="Schild aufstellen"><option value="">🚸 Schild …</option></select></div>
+  <div class="row"><b>Beteiligte</b><span id="list" class="row"></span></div>
+  <div id="item" hidden>
+    <div class="row"><b>Name</b><input type="text" id="name" maxlength="30" style="max-width:240px"><span id="colors" class="row"></span></div>
+    <div class="row"><b>Weg</b><button id="draw">✏️ Weg zeichnen</button><button id="undo">↩︎ Punkt zurück</button><button id="turn">⟲ Drehen</button><button id="del">🗑 Entfernen</button></div>
+    <div class="row"><b>Tempo</b><input type="range" id="vItem" min="0" max="130" step="5" aria-label="Tempo dieses Fahrzeugs"><span id="vText"></span><label>Start nach <input type="number" id="delay" min="0" max="60" step="0.5" style="width:70px"> s</label></div>
+  </div>
+  <div class="row"><b>Ergebnis</b><span id="crash"></span></div>
+  <div class="row"><b>Notiz</b><textarea id="note" rows="2" maxlength="2000" placeholder="Was ist passiert? Datum, Uhrzeit, Wetter …"></textarea></div>
+  <small>Skizze zur Veranschaulichung. Kein Gutachten und kein Beweismittel. Keine Namen oder Kennzeichen eintragen, wenn du die Datei weitergibst.</small>
+</div>
+
+<div id="present" class="box" hidden><button id="prev">◀</button><div id="presentText"></div><button id="next">▶</button><button id="endPresent">Beenden</button></div>
+
+<div id="move" class="pad" hidden>
+  <span></span><button data-key="KeyW" aria-label="vorwärts">▲</button><span></span>
+  <button data-key="KeyA" aria-label="nach links gehen">◀</button><button data-key="KeyS" aria-label="rückwärts">▼</button><button data-key="KeyD" aria-label="nach rechts gehen">▶</button>
+</div>
+<div id="look" class="pad" hidden><button data-key="ArrowLeft" aria-label="nach links schauen">↺</button><button data-key="ArrowRight" aria-label="nach rechts schauen">↻</button></div>
+<div id="time" class="box" hidden>
+  <button id="back2" aria-label="2 Sekunden zurück">⏪</button><button id="pause" aria-label="Pause oder Abspielen">⏸</button><button id="fwd2" aria-label="2 Sekunden vor">⏩</button>
+  <input type="range" id="seek" min="0" max="0" value="0" aria-label="Zeitleiste"><span id="clock">0,0 s</span>
+  <select id="rate" aria-label="Abspieltempo"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+</div>
+<div id="attr" hidden>Kartendaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a><span id="lgln" hidden> · Luftbild: LGLN (2026), CC BY 4.0</span></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const V = (x, z) => new THREE.Vector2(x, z);
+
+// ---------- Geometrie ----------
+// Faustformel Fahrschule: Reaktionsweg v/10*3, Bremsweg (v/10)². shortcut: Nässe pauschal ×1,5, bei Bedarf Reibwerte rechnen.
+const reactDist = v => v / 10 * 3;
+const brakeDist = (v, wet) => (v / 10) ** 2 * (wet ? 1.5 : 1);
+const stopDist = (v, wet) => reactDist(v) + brakeDist(v, wet);
+function makePath(pts) {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  return {pts, cum, len: cum.at(-1)};
+}
+function at(p, s) {
+  s = Math.max(0, Math.min(p.len, s));
+  let i = 1;
+  while (i < p.pts.length - 1 && p.cum[i] < s) i++;
+  const a = p.pts[i - 1], b = p.pts[i], d = b.clone().sub(a).normalize();
+  return {pos: a.clone().addScaledVector(d, s - p.cum[i - 1]), dir: d};
+}
+function project(p, q) {
+  let best = {dist: Infinity, s: 0};
+  for (let i = 1; i < p.pts.length; i++) {
+    const a = p.pts[i - 1], ab = p.pts[i].clone().sub(a), l2 = ab.lengthSq();
+    const t = l2 ? Math.max(0, Math.min(1, q.clone().sub(a).dot(ab) / l2)) : 0;
+    const dist = a.clone().addScaledVector(ab, t).distanceTo(q);
+    if (dist < best.dist) best = {dist, s: p.cum[i - 1] + t * Math.sqrt(l2)};
+  }
+  return best;
+}
+const right = d => V(-d.y, d.x);           // Rechtsverkehr: rechte Seite in Fahrtrichtung
+{ const p = makePath([V(0, 0), V(10, 0), V(10, 10)]);
+  console.assert(reactDist(50) === 15 && brakeDist(50) === 25 && stopDist(30) === 18, 'Anhalteweg');
+  console.assert(p.len === 20 && at(p, 15).pos.y === 5 && project(p, V(4, 3)).s === 4 && right(V(1, 0)).y === 1, 'Pfad'); }
+
+// ---------- Daten ----------
+const CAR_ROADS = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)(_link)?$/;
+const WIDTH = {motorway: 11, trunk: 9, primary: 7.5, secondary: 7, tertiary: 6.5, residential: 5.5, unclassified: 5, living_street: 5, service: 3.5, pedestrian: 4, track: 2.8, cycleway: 2, footway: 1.8, path: 1.4, steps: 1.8};
+const widthOf = t => parseFloat(t.width) || WIDTH[t.highway?.replace('_link', '')] || 3;
+
+async function getJSON(url, opt) {
+  const r = await fetch(url, {...opt, signal: AbortSignal.timeout(25000)});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function loadMap(lat, lon) {
+  const a = `(around:220,${lat},${lon})`;
+  const query = `[out:json][timeout:20];(way${a}[highway];way${a}[building];way${a}[barrier=hedge];node${a}[highway~"^(crossing|traffic_signals|stop|bus_stop)$"];node${a}[natural=tree];);out body geom;`;
+  let err;
+  for (const host of ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']) {
+    try { return (await getJSON(host, {method: 'POST', body: new URLSearchParams({data: query})})).elements; }
+    catch (e) { err = e; }
+  }
+  throw err;
+}
+function demoData() {
+  const g = pts => pts.map(([x, y]) => ({lon: x / 111320, lat: y / 110540}));
+  const way = (tags, pts) => ({type: 'way', tags, geometry: g(pts)});
+  const house = (x, y) => way({building: 'house'}, [[x, y], [x + 10, y], [x + 10, y + 8], [x, y + 8], [x, y]]);
+  const els = [way({highway: 'residential', name: 'Demostraße', sidewalk: 'both'}, [[-150, 0], [0, 0], [90, 8], [160, 30]]),
+    way({highway: 'residential', name: 'Seitenweg'}, [[30, 2.7], [30, 90]]),
+    {type: 'node', tags: {highway: 'bus_stop'}, ...g([[-40, 5]])[0]}];
+  for (let x = -130; x < 120; x += 22) { if (x < 15 || x > 40) els.push(house(x, 12)); els.push(house(x, -20)); els.push({type: 'node', tags: {natural: 'tree'}, ...g([[x + 15, -9]])[0]}); }
+  return els;
+}
+
+// ---------- Verkehrszeichen (vereinfacht selbst gezeichnet) ----------
+function stick(g, x, y, k) {
+  g.beginPath(); g.arc(x, y, 5 * k, 0, 7); g.fill();
+  g.lineWidth = 4 * k; g.lineCap = 'round'; g.beginPath();
+  for (const [a, b, c, d] of [[0, 7, 0, 24], [0, 11, -9, 18], [0, 11, 9, 16], [0, 24, -7, 39], [0, 24, 8, 38]]) { g.moveTo(x + a * k, y + b * k); g.lineTo(x + c * k, y + d * k); }
+  g.stroke();
+}
+function bikeIcon(g, x, y) {
+  g.lineWidth = 4; g.beginPath(); g.arc(x - 17, y, 11, 0, 7); g.stroke(); g.beginPath(); g.arc(x + 17, y, 11, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(x - 17, y); g.lineTo(x - 5, y - 17); g.lineTo(x + 10, y - 17); g.lineTo(x, y); g.lineTo(x - 17, y); g.moveTo(x + 17, y); g.lineTo(x + 7, y - 24); g.stroke();
+}
+function drawSign(code) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), BLUE = '#0a5ea8', RED = '#c1121f';
+  const poly = (pts, fill, line, w = 0) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = fill; g.fill(); if (w) { g.lineWidth = w; g.lineJoin = 'round'; g.strokeStyle = line; g.stroke(); } };
+  const circle = (fill, r = 62) => { g.beginPath(); g.arc(64, 64, r, 0, 7); g.fillStyle = fill; g.fill(); };
+  const text = (t, size, color, y = 66) => { g.fillStyle = color; g.font = `bold ${size}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 64, y); };
+  const white = () => { g.fillStyle = g.strokeStyle = '#fff'; }, black = () => { g.fillStyle = g.strokeStyle = '#111'; };
+  if (code === '205') poly([[8, 18], [120, 18], [64, 116]], '#fff', RED, 13);
+  if (code === '206') { const o = [[38, 2], [90, 2], [126, 38], [126, 90], [90, 126], [38, 126], [2, 90], [2, 38]]; poly(o, RED, '#fff', 3); text('STOP', 38, '#fff'); }
+  if (code === '301') { poly([[64, 6], [122, 116], [6, 116]], '#fff', RED, 11); black(); poly([[58, 106], [58, 62], [50, 62], [64, 40], [78, 62], [70, 62], [70, 106]], '#111'); g.fillRect(36, 76, 56, 8); }
+  if (code === '306') { poly([[64, 4], [124, 64], [64, 124], [4, 64]], '#fff', '#111', 3); poly([[64, 24], [104, 64], [64, 104], [24, 64]], '#ffcc00'); }
+  if (code === '350') { g.fillStyle = BLUE; g.fillRect(2, 2, 124, 124); poly([[64, 14], [118, 110], [10, 110]], '#fff'); black(); stick(g, 62, 48, 1.1); for (let x = 30; x < 95; x += 14) g.fillRect(x, 98, 8, 8); }
+  if (code === '136') { poly([[64, 6], [122, 116], [6, 116]], '#fff', RED, 11); black(); stick(g, 50, 52, 1.2); stick(g, 76, 66, .9); }
+  if (code === '274') { circle(RED); circle('#fff', 48); text('30', 56, '#111'); }
+  if (code === '267') { circle(RED); g.fillStyle = '#fff'; g.fillRect(22, 52, 84, 24); }
+  if (code === '224') { circle('#1b7f3b'); circle('#ffd400', 52); text('H', 70, '#1b7f3b'); }
+  if (code === '237') { circle(BLUE); white(); bikeIcon(g, 64, 76); }
+  if (code === '239') { circle(BLUE); white(); stick(g, 50, 32, 1.6); stick(g, 84, 56, 1.1); }
+  if (code === '240') { circle(BLUE); white(); stick(g, 56, 14, 1); g.fillRect(24, 62, 80, 4); bikeIcon(g, 64, 98); }
+  if (code === '325') { g.fillStyle = BLUE; g.fillRect(2, 14, 124, 100); white(); poly([[78, 50], [98, 32], [118, 50], [118, 74], [78, 74]], '#fff'); stick(g, 30, 36, 1.2); stick(g, 56, 62, .8); g.beginPath(); g.arc(76, 94, 7, 0, 7); g.fill(); g.fillRect(90, 88, 28, 14); }
+  return c;
+}
+const SIGNS = [
+  ['206', 'Halt. Vorfahrt gewähren', 'Immer ganz anhalten, auch wenn niemand kommt. Dann erst weiterfahren.'],
+  ['205', 'Vorfahrt gewähren', 'Langsam heranfahren. Wer auf der anderen Straße fährt, darf zuerst.'],
+  ['301', 'Vorfahrt', 'An der nächsten Kreuzung hast du Vorfahrt. Trotzdem schauen.'],
+  ['306', 'Vorfahrtstraße', 'Vorfahrt an allen Kreuzungen, bis das Schild aufgehoben wird.'],
+  ['350', 'Fußgängerüberweg', 'Zebrastreifen: Fußgänger haben Vorrang. Warte, bis die Autos wirklich stehen.'],
+  ['136', 'Achtung Kinder', 'Fahrer müssen mit Kindern auf der Straße rechnen und bremsbereit sein.'],
+  ['274', 'Höchstens 30 km/h', 'Oft vor Schulen und Kitas. Schneller darf niemand fahren.'],
+  ['325', 'Verkehrsberuhigter Bereich', 'Spielstraße: Schrittgeschwindigkeit. Kinder dürfen überall spielen.'],
+  ['224', 'Haltestelle', 'Warte mit Abstand zur Bordsteinkante. Erst einsteigen, wenn der Bus steht.'],
+  ['237', 'Radweg', 'Radfahrer müssen diesen Weg benutzen.'],
+  ['239', 'Gehweg', 'Nur für Fußgänger. Kinder bis 8 dürfen hier Rad fahren.'],
+  ['240', 'Gemeinsamer Geh- und Radweg', 'Beide teilen sich den Weg. Radfahrer nehmen Rücksicht.'],
+  ['267', 'Verbot der Einfahrt', 'Hier darf man nicht hineinfahren.']
+];
+
+// ---------- Lernbereich ----------
+const h = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const card = (title, ...kids) => h('article', {}, h('h3', {textContent: title}), ...kids);
+const para = t => h('p', {textContent: t});
+const LESSONS = {
+  'Zu Fuß': () => [
+    ['🛑 Stopp am Bordstein', 'Immer anhalten, bevor du auf die Straße gehst. Der Bordstein ist deine Haltelinie.'],
+    ['👀 Links, rechts, links', 'Links zuerst, denn von dort kommen die Autos auf deiner Seite. Dann rechts, dann nochmal links.'],
+    ['🚙 Zwischen parkenden Autos', 'Geh vorsichtig bis zur Sichtlinie vor: so weit, dass du an den Autos vorbeischauen kannst. Besser: eine freie Stelle suchen.'],
+    ['🦓 Zebrastreifen', 'Du hast Vorrang. Geh erst, wenn die Autos stehen oder weit genug weg sind. Blickkontakt suchen.'],
+    ['🚦 Ampel', 'Bei Rot stehen. Bei Grün trotzdem schauen, ob abbiegende Autos halten. Wird es Rot, während du gehst: weitergehen.'],
+    ['🏝️ Verkehrsinsel', 'Du überquerst in zwei Schritten. Erst nach links schauen, bis zur Insel gehen, anhalten, dann nach rechts schauen.'],
+    ['🚗 Ausfahrten', 'Autos kommen auch über den Gehweg. Vor jeder Ausfahrt langsam werden und hineinschauen.'],
+    ['🚚 Toter Winkel', 'Neben Lastwagen und Bussen sieht dich der Fahrer oft nicht. Bleib hinten und weit weg, besonders beim Rechtsabbiegen.']
+  ].map(([t, b]) => card(t, para(b))),
+
+  'Sichtbarkeit': () => {
+    const cv = h('canvas', {width: 640, height: 280, className: 'wide'}), range = h('input', {type: 'range', min: 10, max: 160, step: 5, value: 100, ariaLabel: 'Abstand des Autos in Metern'}), out = h('p', {className: 'big'});
+    const WHO = [['Dunkel', '#1a1d29', 25], ['Hell', '#e8e8e0', 40], ['Reflektoren', '#d4ff00', 140]];
+    const draw = () => {
+      const d = +range.value, g = cv.getContext('2d'), k = Math.min(2.4, 30 / d + .35);
+      g.fillStyle = '#070b18'; g.fillRect(0, 0, 640, 280);
+      const glow = g.createRadialGradient(320, 300, 20, 320, 230, 330); glow.addColorStop(0, '#fff6c055'); glow.addColorStop(1, '#fff6c000'); g.fillStyle = glow; g.fillRect(0, 0, 640, 280);
+      WHO.forEach(([name, color, max], i) => {
+        const x = 130 + i * 190;
+        g.globalAlpha = d <= max ? 1 : .06; g.fillStyle = g.strokeStyle = color; stick(g, x, 200 - 40 * k, k); g.globalAlpha = 1;
+        g.fillStyle = '#fff'; g.font = '18px system-ui'; g.textAlign = 'center'; g.fillText(`${name} ${d <= max ? '✔ erkannt' : '✖ unsichtbar'}`, x, 262);
+      });
+      out.textContent = `Das Auto ist ${d} m entfernt. Bei 50 km/h braucht es etwa ${Math.round(stopDist(50))} m zum Anhalten.`;
+    };
+    range.oninput = draw; draw();
+    return [card('So sieht der Autofahrer dich bei Nacht', cv, range, out, para('Richtwerte: dunkle Kleidung etwa 25 m, helle etwa 40 m, Reflektoren etwa 140 m.')),
+      card('Was hilft', para('Helle Jacke, Reflektoren an Jacke, Schuhen und Ranzen, möglichst rundum. Beim Rad: Licht an.'))];
+  },
+
+  'Schilder': () => {
+    const quiz = h('div'), ask = () => {
+      const right = SIGNS[Math.random() * SIGNS.length | 0], opts = [right];
+      while (opts.length < 3) { const o = SIGNS[Math.random() * SIGNS.length | 0]; if (!opts.includes(o)) opts.push(o); }
+      opts.sort(() => Math.random() - .5);
+      const res = h('p', {className: 'big'});
+      quiz.replaceChildren(drawSign(right[0]), ...opts.map(o => h('button', {textContent: o[1], onclick: () => res.textContent = o === right ? '✅ Richtig! ' + right[2] : '❌ Schau nochmal genau hin.'})), res, h('button', {textContent: 'Nächstes Schild ➜', className: 'on', onclick: ask}));
+    };
+    ask();
+    return [card('Schilder-Quiz', quiz), ...SIGNS.map(([code, title, text]) => card(title, drawSign(code), para(text)))];
+  },
+
+  'Fahrrad-Check': () => {
+    const items = ['Zwei Bremsen, die unabhängig voneinander wirken', 'Helltönende Klingel', 'Weißes Licht vorne', 'Rotes Licht hinten', 'Weißer Reflektor vorne', 'Roter Reflektor hinten', 'Gelbe Reflektoren an beiden Pedalen', 'Reflektoren in den Speichen oder Reflexstreifen am Reifen'];
+    const extra = ['Helm passt und ist geschlossen (empfohlen)', 'Reifen haben Luft und Profil (empfohlen)', 'Sattelhöhe passt zum Kind (empfohlen)'];
+    const status = h('p', {className: 'big'}), boxes = [];
+    const update = () => { const n = boxes.slice(0, items.length).filter(b => b.checked).length; status.textContent = n === items.length ? '✅ Alle Pflichtpunkte geprüft. Gute Fahrt!' : `${n} von ${items.length} Pflichtpunkten geprüft`; };
+    const list = [...items, ...extra].map(t => { const b = h('input', {type: 'checkbox', onchange: update}); boxes.push(b); return h('label', {className: 'check'}, b, ' ' + t); });
+    update();
+    return [card('Ist dein Rad verkehrssicher?', ...list, status),
+      card('Wo fahren Kinder?', para('Bis 8 Jahre: auf dem Gehweg (oder einem baulich getrennten Radweg).\nVon 8 bis 10: Gehweg oder Radweg/Fahrbahn.\nAb 10: Radweg oder Fahrbahn.\nBeim Überqueren auf dem Gehweg-Weg: absteigen. Am Zebrastreifen hat nur Vorrang, wer schiebt.'))];
+  },
+
+  'Anhalteweg': () => {
+    const range = h('input', {type: 'range', min: 10, max: 130, step: 5, value: 50, ariaLabel: 'Geschwindigkeit in km/h'}), wetBox = h('input', {type: 'checkbox'}), out = h('div');
+    const draw = () => {
+      const v = +range.value, w = wetBox.checked, max = stopDist(Math.max(v, 50), w);
+      const bar = (label, kmh) => {
+        const r = reactDist(kmh), b = brakeDist(kmh, w), seg = (m, color) => h('span', {style: `width:${m / max * 100}%;background:${color}`, textContent: Math.round(m) + ' m'});
+        return h('div', {}, h('p', {className: 'big', textContent: `${label} ${kmh} km/h: ${Math.round(r + b)} m`}), h('div', {className: 'bar'}, seg(r, '#ff9f1c'), seg(b, '#e63946')));
+      };
+      out.replaceChildren(bar('Dein Tempo', v), ...(v === 30 ? [] : [bar('Zum Vergleich', 30)]));
+    };
+    range.oninput = wetBox.onchange = draw; draw();
+    return [card('So lange braucht ein Auto', range, h('label', {className: 'check'}, wetBox, ' nasse Straße (geschätzt, 1,5-facher Bremsweg)'), out,
+      para('Orange: Reaktionsweg (Tempo ÷ 10 × 3). Rot: Bremsweg (Tempo ÷ 10, mal sich selbst). Faustformeln, keine Messwerte.'))];
+  },
+
+  'Fahranfänger': () => [
+    ['🧒 Kinder am Rand', 'Gegenüber Kindern gilt besondere Rücksicht: Tempo raus und bremsbereit sein.'],
+    ['⛔ Stoppschild', 'Die Räder müssen stehen. Rollen zählt nicht.'],
+    ['➡️ Rechts vor links', 'Ohne Schilder und Ampel hat Vorfahrt, wer von rechts kommt.'],
+    ['🚪 Aus der Einfahrt', 'Wer aus einem Grundstück kommt, muss warten und darf niemanden gefährden.'],
+    ['🦓 Am Zebrastreifen', 'Langsam heranfahren, Fußgänger queren lassen, nicht überholen.'],
+    ['🔄 Schulterblick', 'Vor dem Abbiegen und beim Aussteigen: nach Radfahrern schauen.']
+  ].map(([t, b]) => card(t, para(b)))
+};
+function showLesson(name) {
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.textContent === name));
+  $('#lesson').replaceChildren(...LESSONS[name]());
+  $('#learn').scrollTop = 0;
+}
+for (const name of Object.keys(LESSONS)) $('#tabs').append(h('button', {textContent: name, onclick: () => showLesson(name)}));
+
+// ---------- Szene ----------
+const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, 1, .1, 900);
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.maxPolarAngle = 1.35; orbit.minDistance = 8; orbit.maxDistance = 350;
+const hemi = new THREE.HemisphereLight(0xffffff, 0x668855, 1.6), sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(60, 100, 40);
+scene.add(hemi, sun);
+let buildings = [], photos = [], aerialMesh = null;
+const world = new THREE.Group(), actors = new THREE.Group(), extras = new THREE.Group();
+scene.add(world, actors, extras);
+const pipCam = new THREE.PerspectiveCamera(65, 1.6, .1, 900);
+const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+addEventListener('resize', resize); resize();
+
+const mats = {};
+const mat = c => mats[c] ||= new THREE.MeshLambertMaterial({color: c, side: THREE.DoubleSide});
+function mesh(geo, color, x = 0, y = 0, z = 0, parent) {
+  const m = new THREE.Mesh(geo, mat(color));
+  m.position.set(x, y, z);
+  parent?.add(m);
+  return m;
+}
+const box = (w, h, d, c, x, y, z, p) => mesh(new THREE.BoxGeometry(w, h, d), c, x, y, z, p);
+const cyl = (r, h, c, x, y, z, p) => mesh(new THREE.CylinderGeometry(r, r, h, 10), c, x, y, z, p);
+
+// Band entlang eines Pfads, seitlich um off versetzt
+function ribbon(p, w, y, color, off = 0, from = 0, to = p.len, parent = world) {
+  const pos = [], idx = [], n = Math.max(1, Math.ceil((to - from) / 3));
+  for (let i = 0; i <= n; i++) {
+    const {pos: c, dir} = at(p, from + (to - from) * i / n), r = right(dir);
+    for (const o of [off - w / 2, off + w / 2]) pos.push(c.x + r.x * o, y, c.y + r.y * o);
+    if (i < n) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return mesh(g, color, 0, 0, 0, parent);
+}
+
+let origin, roads = [], focus, spot = {s: 0, side: 1}, blockers = [], movers = [], eyes;
+let mapData = [];
+function build(els, lat, lon) {
+  mapData = els;
+  world.clear(); extras.clear(); roads = []; blockers = []; buildings = []; photos = [];
+  aerialMesh = null; roadLook(false); $('#aerial').classList.remove('on'); $('#lgln').hidden = true; origin = {lat, lon};
+  const local = g => V((g.lon - lon) * 111320 * Math.cos(lat * Math.PI / 180), -(g.lat - lat) * 110540);
+  box(900, 1, 900, 0x7fae63, 0, -.52, 0, world);
+  for (const e of els) {
+    const t = e.tags || {};
+    if (e.type === 'way' && e.geometry?.length > 1) {
+      const pts = e.geometry.map(local);
+      if (t.building) {
+        const shape = new THREE.Shape(pts.map(p => V(p.x, -p.y)));
+        const h = parseFloat(t.height) || (parseFloat(t['building:levels']) || (/garage|shed|carport/.test(t.building) ? 1 : 2)) * 3;
+        const geo = new THREE.ExtrudeGeometry(shape, {depth: h, bevelEnabled: false});
+        geo.rotateX(-Math.PI / 2);
+        const house = mesh(geo, [0xc96f53, 0xd9b48f, 0xe8e0d0, 0xa8553f][pts.length % 4], 0, 0, 0, world);
+        blockers.push(house); buildings.push({pts, h, mesh: house});
+      } else if (t.barrier === 'hedge') {
+        const p = makePath(pts);
+        for (let s = .5; s < p.len; s++) { const a = at(p, s); blockers.push(box(1.1, 1.3, 1.1, 0x3f6b35, a.pos.x, .65, a.pos.y, world)); }
+      } else if (t.highway && t.area !== 'yes' && !/proposed|construction/.test(t.highway)) {
+        roads.push({tags: t, width: widthOf(t), car: CAR_ROADS.test(t.highway), ...makePath(pts)});
+      }
+    }
+  }
+  for (const r of roads) {
+    ribbon(r, r.width, r.car ? .04 : .02, r.car ? 0x4a4d52 : 0xb8a890);
+    const sw = r.tags.sidewalk || (r.tags['sidewalk:both'] === 'yes' ? 'both' : r.tags['sidewalk:left'] === 'yes' ? 'left' : r.tags['sidewalk:right'] === 'yes' ? 'right' : '');
+    // Nur zeichnen, was in der Karte steht: ein erfundener Gehweg wäre für die Übung gefährlich.
+    for (const [side, names] of [[1, /both|yes|right/], [-1, /both|yes|left/]])
+      if (r.car && names.test(sw)) ribbon(r, 1.8, .03, 0xbdbdbd, side * (r.width / 2 + .9));
+    if (r.car && r.width >= 6) for (let s = 2; s < r.len - 4; s += 9) ribbon(r, .15, .05, 0xffffff, 0, s, s + 3);
+  }
+  for (const e of els) if (e.type === 'node') {
+    const t = e.tags || {}, p = local(e);
+    if (t.natural === 'tree') { blockers.push(cyl(.25, 3, 0x6b4a2b, p.x, 1.5, p.y, world)); mesh(new THREE.SphereGeometry(1.8, 8, 6), 0x3f7d3a, p.x, 4, p.y, world); continue; }
+    const near = roads.filter(r => r.car).map(r => ({r, ...project(r, p)})).sort((a, b) => a.dist - b.dist)[0];
+    if (!near || near.dist > 12) continue;
+    const {pos, dir} = at(near.r, near.s), r = right(dir), w = near.r.width;
+    if (t.crossing === 'zebra' || t.crossing_ref === 'zebra' || t['crossing:markings'] === 'zebra')
+      for (let o = -w / 2 + .4; o < w / 2; o += 1) box(3, .02, .5, 0xffffff, pos.x + r.x * o, .07, pos.y + r.y * o, world).rotation.y = -Math.atan2(dir.y, dir.x);
+    const post = {traffic_signals: 0x222222, stop: 0xcc0000, bus_stop: 0xf2c400}[t.highway] ?? (t.crossing === 'traffic_signals' ? 0x222222 : null);
+    if (post !== null) {
+      const x = pos.x + r.x * (w / 2 + .5), z = pos.y + r.y * (w / 2 + .5);
+      cyl(.07, 3, 0x777777, x, 1.5, z, world); box(.45, .8, .45, post, x, 3.2, z, world);
+    }
+  }
+}
+
+const roadLook = see => { const m = mat(0x4a4d52); m.transparent = see; m.opacity = see ? .25 : 1; m.needsUpdate = true; };
+const edgeDist = (b, q) => project(makePath(b.pts), q).dist;
+function markHome() {
+  const best = buildings.map(b => ({b, d: edgeDist(b, V(0, 0))})).sort((a, b) => a.d - b.d)[0];
+  if (!best || best.d > 25) return;
+  const c = best.b.pts.reduce((a, p) => a.add(p), V(0, 0)).divideScalar(best.b.pts.length);
+  best.b.mesh.material = mat(0xffb703);
+  label('📍 Hier', '#10233f', c.x, best.b.h + 2, c.y, world, 4);
+}
+// Eigenes Foto auf die Hauswand, die zur Straße zeigt
+function addPhoto(ph) {
+  const q = V(ph.x, ph.z), hit = buildings.map(b => ({b, d: edgeDist(b, q)})).sort((a, b) => a.d - b.d)[0];
+  if (!hit || hit.d > 15) return false;
+  const {pts, h: height} = hit.b, car = roads.filter(r => r.car);
+  const walls = pts.slice(1).map((p, i) => {
+    const a = pts[i], mid = a.clone().add(p).multiplyScalar(.5), len = a.distanceTo(p);
+    return {a, p, mid, len, road: Math.min(...car.map(r => project(r, mid).dist))};
+  }).filter(w => w.len > 2).sort((a, b) => (a.road - a.len * .5) - (b.road - b.len * .5));
+  if (!walls.length) return false;
+  const w = walls[0], d = w.p.clone().sub(w.a).normalize(), n = right(d);
+  // Normale nach außen: weg von der Gebäudemitte
+  const c = pts.reduce((a, p) => a.add(p), V(0, 0)).divideScalar(pts.length);
+  if (n.dot(w.mid.clone().sub(c)) < 0) n.negate();
+  const tex = new THREE.TextureLoader().load(ph.url); tex.colorSpace = THREE.SRGBColorSpace;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(w.len, height), new THREE.MeshBasicMaterial({map: tex}));
+  plane.position.set(w.mid.x + n.x * .08, height / 2, w.mid.y + n.y * .08);
+  plane.rotation.y = Math.atan2(n.x, n.y);
+  world.add(plane); photos.push(ph);
+  return true;
+}
+// Amtliches Luftbild (nur Niedersachsen, CC BY 4.0). Der Ebenenname wird beim Dienst erfragt.
+const WMS = 'https://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms';
+async function loadAerial() {
+  const res = await fetch(WMS + '?SERVICE=WMS&REQUEST=GetCapabilities', {signal: AbortSignal.timeout(20000)});
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const xml = new DOMParser().parseFromString(await res.text(), 'text/xml');
+  const layer = xml.querySelector('Layer > Layer > Name, Layer > Name')?.textContent;
+  if (!layer) throw new Error('keine Ebene');
+  const half = 220, dLat = half / 110540, dLon = half / (111320 * Math.cos(origin.lat * Math.PI / 180));
+  const url = WMS + '?' + new URLSearchParams({SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetMap', LAYERS: layer, STYLES: '', CRS: 'EPSG:4326', BBOX: [origin.lat - dLat, origin.lon - dLon, origin.lat + dLat, origin.lon + dLon].join(), WIDTH: 2048, HEIGHT: 2048, FORMAT: 'image/jpeg'});
+  const tex = await new THREE.TextureLoader().loadAsync(url);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, half * 2), new THREE.MeshLambertMaterial({map: tex}));
+  plane.rotation.x = -Math.PI / 2; plane.position.y = .01;
+  return plane;
+}
+
+// ---------- Fahrzeuge und Personen ----------
+function vehicle(kind, color) {
+  const g = new THREE.Group();   // Front zeigt nach +x
+  if (kind === 'bike') {
+    for (const x of [-.55, .55]) mesh(new THREE.TorusGeometry(.33, .04, 6, 16), 0x111111, x, .35, 0, g);
+    box(1.1, .06, .06, color, 0, .55, 0, g);
+    const rider = person(0x2266cc); rider.scale.setScalar(.75); rider.position.y = .35; g.add(rider);
+  } else if (kind === 'truck') {
+    box(6.4, 2.6, 2.4, 0xdfe3ea, -1.3, 2.05, 0, g); box(2, 2.2, 2.4, color, 3.4, 1.6, 0, g); box(.1, .8, 2.1, 0x9fc4d8, 4.42, 2.1, 0, g);
+    for (const x of [-3.4, -1.9, 3.4]) for (const z of [-1.1, 1.1]) cyl(.5, .35, 0x111111, x, .5, z, g).rotation.x = Math.PI / 2;
+  } else {
+    const van = kind === 'van', L = van ? 5.2 : 4.2, H = van ? 1.9 : .75;
+    box(L, H, 1.8, color, 0, .35 + H / 2, 0, g);
+    if (!van) box(2.2, .65, 1.7, 0x9fc4d8, -.3, 1.42, 0, g);
+    else box(.1, .7, 1.6, 0x9fc4d8, L / 2, 1.75, 0, g);
+    for (const x of [-L / 3, L / 3]) for (const z of [-.85, .85]) cyl(.34, .25, 0x111111, x, .34, z, g).rotation.x = Math.PI / 2;
+    for (const z of [-.6, .6]) { const lamp = new THREE.Mesh(new THREE.SphereGeometry(.12), new THREE.MeshBasicMaterial({color: 0xfff6c0})); lamp.position.set(L / 2, .75, z); g.add(lamp); }
+  }
+  return g;
+}
+function person(color, h = 1.7) {
+  const g = new THREE.Group();
+  for (const z of [-.12, .12]) box(.18, .75, .18, 0x333344, 0, .38, z, g);
+  box(.3, .65, .5, color, 0, 1.08, 0, g);
+  mesh(new THREE.SphereGeometry(.2, 12, 10), 0xe8b894, 0, 1.62, 0, g);
+  g.scale.setScalar(h / 1.8);
+  return g;
+}
+// Seitliche Platzierung: dir = +1 in Wegrichtung, -1 Gegenrichtung
+function place(obj, road, s, dir, off) {
+  const a = at(road, s), d = a.dir.multiplyScalar(dir), r = right(d);
+  obj.position.set(a.pos.x + r.x * off, 0, a.pos.y + r.y * off);
+  obj.rotation.y = -Math.atan2(d.y, d.x);
+}
+const LEN = {park: 4.2, drive: 4.2, van: 5.2, bike: 1.8, person: .6};
+let statics = [], setup = [];
+// lat: seitliche Lage bezogen auf die Wegrichtung der Straße
+const things = () => [...statics, ...movers.filter(m => !m.exit).map(m => ({road: m.road, s: m.s, lat: m.off * m.dir, len: m.len, kind: m.bike ? 'bike' : 'car', m}))];
+const occupied = (road, s, lat, len) => things().some(o => o.road === road && Math.abs(o.s - s) < (len + o.len) / 2 + .8 && Math.abs(o.lat - lat) < 1.9);
+function addActor(kind, road, s, dir = 1) {
+  const len = LEN[kind], w = road.width;
+  const off = kind === 'drive' ? w / 4 : kind === 'bike' ? w / 2 - .6 : kind === 'person' ? w / 2 + 1 : w / 2 - .9;
+  s = Math.max(0, Math.min(road.len, s));
+  // Nie ineinander stellen: notfalls nach hinten rücken
+  if (kind !== 'person') while (occupied(road, s, off * dir, len)) { s -= dir; if (s < 0 || s > road.len) return null; }
+  const color = kind === 'van' ? 0xeeeeee : [0xc0392b, 0x2c6fbb, 0x444a55, 0xe0a100][actors.children.length % 4];
+  const obj = kind === 'person' ? person(0x8844aa) : vehicle(kind === 'park' || kind === 'drive' ? 'car' : kind, color);
+  place(obj, road, s, dir, off);
+  actors.add(obj);
+  if (kind === 'drive' || kind === 'bike') {
+    const m = {obj, road, s, dir, off, len, bike: kind === 'bike', v: kind === 'bike' ? 4.5 : speed / 3.6, passing: false, seen: 0, braking: false};
+    if (kind === 'drive') {
+      m.light = new THREE.SpotLight(0xfff2cc, 0, 70, .55, .6, .6);
+      m.light.position.set(2.2, .8, 0); m.light.target.position.set(15, 0, 0);
+      obj.add(m.light, m.light.target);
+      m.zone = new THREE.Group(); actors.add(m.zone);
+    }
+    movers.push(m);
+  } else {
+    statics.push({road, s, lat: off * dir, len, kind, obj});
+    if (kind !== 'person') blockers.push(obj);
+  }
+  setup.push({kind, road: roads.indexOf(road), s, dir});
+  applySky(); resetHistory();
+  return obj;
+}
+function clearActors() {
+  blockers = blockers.filter(b => b.parent !== actors);
+  actors.traverse(o => { if (o.isLine || o.parent?.userData.zone) o.geometry?.dispose(); });
+  actors.clear(); movers = []; statics = []; setup = []; items = []; selected = null;
+  eyes = person(0x1f2a44, 1.3); actors.add(eyes);
+  const pin = mesh(new THREE.ConeGeometry(.6, 1.4, 12), 0xff2d95, 0, 3.6, 0, eyes); pin.rotation.x = Math.PI; pin.name = 'pin';
+  placeChild(); applySky(); resetHistory();
+}
+
+// ---------- Zustand ----------
+let view = 'map', sky = 'day', speed = 30, wet = false, wear = 'dark', mode = 'ueben', pipOn = true, feature = null, light = {t: -1}, paused = false, tool = null, game = null;
+const me = {x: 0, z: 0, yaw: 0, pitch: -.05};
+const keys = new Set();
+const axis = (plus, minus) => (plus.some(k => keys.has(k)) ? 1 : 0) - (minus.some(k => keys.has(k)) ? 1 : 0);
+const walking = () => view === 'child' || view === 'adult';
+const curb = () => focus.width / 2 + .5;
+function placeChild() {
+  const a = at(focus, spot.s), r = right(a.dir).multiplyScalar(spot.side);
+  me.x = a.pos.x + r.x * curb(); me.z = a.pos.y + r.y * curb();
+  me.yaw = Math.atan2(r.x, r.y); me.pitch = -.05;
+}
+function setSpot(q) {
+  const best = roads.filter(r => r.car).map(r => ({r, ...project(r, q)})).sort((a, b) => a.dist - b.dist)[0];
+  if (!best) return false;
+  focus = best.r;
+  const a = at(focus, best.s), r = right(a.dir);
+  spot = {s: best.s, side: q.clone().sub(a.pos).dot(r) < 0 ? -1 : 1};
+  return true;
+}
+const clothes = {dark: 0x1f2a44, light: 0xf2f2ea, reflect: 0xd4ff00};
+const mark = (attr, val) => $$(`[data-${attr}]`).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(val)));
+
+const SKIES = {day: [0x9fd0f5, 1.6, 1.4, 150, 700], dusk: [0x6b6f94, .55, .35, 40, 260], night: [0x070b18, .12, .04, 20, 160], fog: [0xc6cbd0, 1.1, .4, 4, 48]};
+function applySky() {
+  const [c, h, s, near, far] = SKIES[sky];
+  scene.background = new THREE.Color(c);
+  scene.fog = view === 'map' || view === 'plan' ? null : new THREE.Fog(c, near, far);
+  hemi.intensity = h; sun.intensity = s;
+  for (const m of movers) if (m.light) m.light.intensity = sky === 'day' ? 0 : 150;
+}
+function setView(v) {
+  view = v; mark('view', v);
+  orbit.enabled = v === 'map' || v === 'plan';
+  const a = at(focus, spot.s).pos;
+  if (v === 'map') {
+    const r = right(at(focus, spot.s).dir).multiplyScalar(spot.side * 26);   // Startseite unten
+    orbit.target.set(a.x, 0, a.y); camera.position.set(a.x + r.x, 34, a.y + r.y); orbit.update();
+  } else if (v === 'plan') { orbit.target.set(a.x, 0, a.y); camera.position.set(a.x, 70, a.y + .1); orbit.update(); }
+  else camera.rotation.set(0, 0, 0);
+  if ((v === 'bike' || v === 'split') && mode === 'ueben' && !movers.some(m => m.bike)) addActor('bike', focus, spot.s - spot.side * 20, spot.side);
+  $('#grid').hidden = v !== 'split';
+  if (v === 'split') { $('#tools').hidden = $('#edit').hidden = $('#info').hidden = true; }
+  $('#move').hidden = $('#look').hidden = !walking();
+  keys.clear();
+  if (walking()) $('#tools').hidden = $('#edit').hidden = true;
+  applySky();
+}
+const m_ = x => Math.round(x) + ' m';
+function showStop() {
+  $('#speed').value = speed;
+  const r = reactDist(speed), b = brakeDist(speed, wet), max = Math.max(r + b, 60);
+  $('#stop').textContent = `${speed} km/h → Anhalteweg ${m_(r + b)}${wet ? ' (nass, geschätzt)' : ''}`;
+  $('#stopbar').replaceChildren(...[[r, '#ff9f1c', 'Reaktion '], [b, '#e63946', 'Bremsen ']].map(([m, c, t]) => h('span', {style: `width:${m / max * 100}%;background:${c}`, textContent: t + m_(m)})));
+  $('#sightText').textContent = `Fahrer erkennt dich ab etwa ${sight()} m`;
+}
+function info(title, text) {
+  const el = $('#info'), h = document.createElement('b'), p = document.createElement('div'), x = document.createElement('button');
+  h.textContent = title; p.textContent = text; p.style.whiteSpace = 'pre-line';
+  x.textContent = 'Schließen'; x.onclick = () => el.hidden = true;
+  el.replaceChildren(h, p, x); el.hidden = false;
+}
+
+const SCENARIOS = {
+  'Freie Sicht': {text: 'Am Bordstein anhalten. Links, rechts, nochmal links schauen.\n\nFrage: Warum zweimal nach links?', cars: 2},
+  'Parkende Autos': {text: 'Schau auf das kleine Fenster: Wann taucht das Kind beim Fahrer auf?\n\nFrage: Wo ist deine Sichtlinie?', cars: 2, parked: 'park'},
+  'Transporter': {text: 'Ein großes Auto verdeckt alles.\n\nFrage: Sieht der Fahrer dich, wenn du ihn nicht siehst?', cars: 1, parked: 'van'},
+  'Zebrastreifen': {text: 'Du hast Vorrang. Geh erst, wenn das Auto steht.\n\nFrage: Was tust du, wenn es nicht langsamer wird?', cars: 2, feature: 'zebra'},
+  'Verkehrsinsel': {text: 'Zwei Schritte: bis zur Insel, anhalten, wieder schauen.\n\nFrage: Wohin schaust du auf der Insel?', cars: 2, feature: 'island'},
+  'Ampel': {text: 'Drücke den Ampelknopf und warte auf Grün.\n\nFrage: Warum schaust du auch bei Grün?', cars: 2, feature: 'light'},
+  'Stoppschild': {text: 'Das Auto muss ganz anhalten und fährt dann weiter.\n\nFrage: Hat der Fahrer dich gesehen? Wie merkst du das?', cars: 1, feature: 'stop'},
+  'Ausfahrt': {text: 'Hecken verdecken die Ausfahrt. Das Auto rollt über den Gehweg.\n\nFrage: Was kannst du vorher hören oder sehen?', cars: 1, feature: 'drive'},
+  'Dunkel': {text: 'Wechsle die Kleidung und beobachte den Fahrerblick.\n\nFrage: Reicht der Anhalteweg bei dunkler Kleidung und Tempo 50?', cars: 1, sky: 'night'},
+  'Zu schnell': {text: 'Tempo 50 und Nässe. Orange und rot: so weit rollt das Auto noch. Ändere das Tempo mit dem Regler.\n\nFrage: Reicht der Abstand?', cars: 1, speed: 50, wet: true}
+};
+let scene_name = 'Freie Sicht';
+function applySettings() {
+  mark('sky', sky); mark('wear', wear); $('#rain').classList.toggle('on', wet);
+  $('#press').hidden = feature !== 'light';
+  showStop(); applySky();
+}
+// Sprite mit Text oder Bild, immer zur Kamera gedreht
+const spriteMats = {};
+function sprite(key, canvas, w, x, y, z, parent) {
+  const m = spriteMats[key] ||= new THREE.SpriteMaterial({map: new THREE.CanvasTexture(canvas()), fog: false});
+  const sp = new THREE.Sprite(m); const img = m.map.image;
+  sp.scale.set(w, w * img.height / img.width, 1); sp.position.set(x, y, z); parent.add(sp);
+  return sp;
+}
+function label(text, color, x, y, z, parent, w = 2.4) {
+  return sprite(text + color, () => {
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    g.font = 'bold 40px system-ui'; c.width = Math.max(120, g.measureText(text).width + 36); c.height = 60;
+    g.fillStyle = color; g.fillRect(0, 0, c.width, 60); g.fillStyle = '#fff'; g.font = 'bold 40px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, c.width / 2, 32);
+    return c;
+  }, w, x, y, z, parent);
+}
+function signPost(code, x, z, parent = extras) {
+  cyl(.06, 2.2, 0x888888, x, 1.1, z, parent);
+  sprite('sign' + code, () => drawSign(code), 1, x, 2.6, z, parent);
+}
+const lamps = [];
+// Übungs-Zutaten an der gewählten Stelle. Sie stehen NICHT in der echten Karte.
+function setFeature(f) {
+  feature = f; extras.clear(); lamps.length = 0; light = {t: -1};
+  blockers = blockers.filter(b => !b.userData.extra);
+  if (!f) return;
+  const a = at(focus, spot.s), r = right(a.dir), w = focus.width, rot = -Math.atan2(a.dir.y, a.dir.x);
+  const pt = (along, off) => [a.pos.x + a.dir.x * along + r.x * off, a.pos.y + a.dir.y * along + r.y * off];
+  const slab = (along, off, lx, ly, lz, color, y) => { const [x, z] = pt(along, off); const m = box(lx, ly, lz, color, x, y, z, extras); m.rotation.y = rot; return m; };
+  if (f === 'zebra') {
+    for (let o = -w / 2 + .4; o < w / 2; o += 1) slab(0, o, 3, .02, .5, 0xffffff, .09);
+    for (const side of [1, -1]) signPost('350', ...pt(-2 * side, side * (w / 2 + .6)));
+  }
+  if (f === 'island') {
+    slab(0, 0, 4, .18, 1.1, 0xd7d7d7, .09);
+    for (const along of [-2.3, 2.3]) { const [x, z] = pt(along, 0); cyl(.08, .8, 0xffffff, x, .4, z, extras); }
+  }
+  if (f === 'light') for (const side of [1, -1]) {
+    const [x, z] = pt(-2.4 * side, side * (w / 2 + .6));
+    cyl(.08, 3, 0x555555, x, 1.5, z, extras); box(.35, .9, .35, 0x222222, x, 3.3, z, extras); box(.28, .55, .28, 0x222222, x, 1.9, z, extras);
+    const lamp = (y, size) => { const m = new THREE.Mesh(new THREE.SphereGeometry(size, 10, 8), new THREE.MeshBasicMaterial()); m.position.set(x, y, z); extras.add(m); return m; };
+    lamps.push({car: [lamp(3.6, .2), lamp(3.3, .2), lamp(3, .2)], walk: [lamp(2.05, .17), lamp(1.75, .17)]});
+    slab(-3.2 * side, side * w / 4, .4, .02, w / 2, 0xffffff, .09);
+  }
+  if (f === 'stop') { const along = -3 * spot.side; signPost('206', ...pt(along, spot.side * (w / 2 + .6))); slab(along, spot.side * w / 4, .4, .02, w / 2, 0xffffff, .09); }
+  if (f === 'drive') {
+    const along = -5 * spot.side;
+    slab(along, spot.side * (w / 2 + 3.5), 3, .02, 7, 0x8d8d8d, .05);
+    for (const d of [-2.6, 2.6]) for (let o = 1.6; o < 7; o += 1) { const m = slab(along + d, spot.side * (w / 2 + o), 1.1, 1.4, 1, 0x3f6b35, .7); m.userData.extra = true; blockers.push(m); }
+  }
+  const [x, z] = pt(0, spot.side * (w / 2 + 3));
+  label('zur Übung ergänzt', '#5b6b84', x, 4.6, z, extras, 3);
+  paintLamps();
+}
+// Ampelphasen in Sekunden nach dem Knopfdruck: 2 warten, 2 Gelb, 1 Rot, 8 Fußgänger-Grün, 3 räumen
+const carLight = () => light.t < 2 ? 'green' : light.t < 4 ? 'yellow' : 'red';
+const walkGreen = () => light.t >= 5 && light.t < 13;
+function paintLamps() {
+  const c = carLight();
+  for (const l of lamps) {
+    l.car.forEach((m, i) => m.material.color.set(['red', 'yellow', 'green'][i] === c ? [0xff2020, 0xffcc00, 0x20e060][i] : 0x333333));
+    l.walk[0].material.color.set(walkGreen() ? 0x333333 : 0xff2020); l.walk[1].material.color.set(walkGreen() ? 0x20e060 : 0x333333);
+  }
+}
+function scenario(name) {
+  const sc = SCENARIOS[name];
+  scene_name = name;
+  game = null; sky = sc.sky || 'day'; speed = sc.speed || 30; wet = !!sc.wet; wear = 'dark'; paused = false;
+  setPaused(false);
+  clearActors(); setFeature(sc.feature || null); applySettings();
+  // Fahrtrichtung, die auf der Seite des Kindes fährt, ist spot.side
+  const near = spot.side, s = spot.s;
+  if (sc.parked) { addActor(sc.parked, focus, s - near * 4.5, near); addActor('park', focus, s - near * 11, near); }
+  addActor('drive', focus, s - near * 45, near);
+  if (sc.cars > 1) addActor('drive', focus, s + near * 60, -near);
+  if (sc.feature === 'drive') addExit();
+  info(name, sc.text);
+}
+// Auto, das rückwärts nicht sichtbar aus der Ausfahrt rollt
+function addExit() {
+  const a = at(focus, spot.s - 5 * spot.side), r = right(a.dir).multiplyScalar(spot.side), w = focus.width;
+  const p = o => V(a.pos.x + r.x * o, a.pos.y + r.y * o);
+  const obj = vehicle('car', 0xe0a100); actors.add(obj);
+  movers.push({obj, exit: makePath([p(w / 2 + 7), p(w / 2 - .5)]), s: 0, wait: 0, len: 4.2, v: 0, road: null, off: 0, dir: 1, passing: false, seen: 0, braking: false});
+  driveExit(movers.at(-1), 0); resetHistory();
+}
+function driveExit(m, step) {
+  m.wait += step;
+  m.v = m.wait > 3 && m.s < m.exit.len ? 1.2 : 0;
+  m.s += m.v * step;
+  if (m.wait > 14) { m.wait = 0; m.s = 0; }
+  poseExit(m);
+}
+function poseExit(m) { const {pos, dir} = at(m.exit, m.s); m.obj.position.set(pos.x, 0, pos.y); m.obj.rotation.y = -Math.atan2(dir.y, dir.x); }
+
+function startGame() {
+  scenario(['Freie Sicht', 'Parkende Autos', 'Transporter'][Math.random() * 3 | 0]);
+  setView('child');
+  game = {stood: 0, looks: [], entered: false};
+  info('Spiel: Über die Straße', 'Bleib am Bordstein stehen. Wische zum Umschauen: links, rechts, links. Geh dann mit ▲, W oder Pfeil hoch, bis du drüben bist.');
+}
+function endGame(safe) {
+  const lrl = /LRL/.test(game.looks.join(''));
+  info(safe ? '🎉 Gut rübergekommen!' : '✋ Stopp! Das Auto konnte nicht mehr halten. Spule zurück und schau es dir an.',
+    `${game.stoodOk ? '✅' : '❌'} Am Bordstein angehalten\n${lrl ? '✅' : '❌'} Links – rechts – links geschaut\n${safe ? '✅' : '❌'} Sicher angekommen`);
+  const b = document.createElement('button'); b.textContent = '🔁 Nochmal'; b.onclick = startGame; $('#info').append(b);
+  game = null; setPaused(true); keys.clear();
+}
+
+// ---------- Verkehr ----------
+const ray = new THREE.Raycaster();
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+// Nacht: veröffentlichte Richtwerte 25 / 40 / 140 m. shortcut: Dämmerung und Nebel sind grobe Annahmen.
+const sight = () => ({day: {dark: 100, light: 100, reflect: 100}, night: {dark: 25, light: 40, reflect: 140}, dusk: {dark: 45, light: 70, reflect: 140}, fog: {dark: 30, light: 40, reflect: 50}})[sky][wear];
+const eyeOf = m => { m.obj.updateMatrixWorld(); return m.obj.localToWorld(new THREE.Vector3(.95, 1.35, -.35)); };
+function freeView(from, to) {
+  const v = to.clone().sub(from), dist = v.length();
+  ray.set(from, v.normalize()); ray.far = Math.max(0, dist - .5);
+  scene.updateMatrixWorld();
+  return !ray.intersectObjects(blockers, true).length;
+}
+// shortcut: Fahrzeuge achten nur auf Dinge auf derselben Straße, Vorfahrt an Kreuzungen fehlt
+function drive(m, step) {
+  if (m.exit) return driveExit(m, step);
+  const w = m.road.width, nearIsland = feature === 'island' && m.road === focus && Math.abs(m.s - spot.s) < 12;
+  const lane = m.bike ? w / 2 - .6 : nearIsland ? Math.max(w / 4, 1.65) : w / 4, all = things().filter(o => o.m !== m && o.road === m.road);
+  const rel = o => ({ahead: (o.s - m.s) * m.dir, side: o.lat * m.dir, reach: (m.len + o.len) / 2});
+  let target = lane;
+  {
+    for (const o of all) {
+      const {ahead, side, reach} = rel(o);
+      if ((!o.m || o.m.bike && !m.bike) && o.kind !== 'person' && Math.abs(side - lane) < 1.9 && ahead > -(reach + 1) && ahead < reach + 10 + m.v * 1.5) target = Math.min(target, side - 2.05);
+    }
+    if (target < -(w / 2 - .85)) target = lane;                       // zu eng: dahinter warten
+    else if (target < .95 && !m.passing) {                            // über die Mitte: Gegenverkehr abwarten
+      const me_ = movers.indexOf(m);
+      const oncoming = all.some(o => o.m && !o.m.bike && o.m.dir !== m.dir && rel(o).ahead > -5 && rel(o).ahead < 40 + m.v * 5 && (o.m.v > .5 || o.m.passing || movers.indexOf(o.m) < me_));
+      if (oncoming) target = lane; else m.passing = true;
+    }
+    if (target >= .95) m.passing = false;
+  }
+  const next = m.off + clamp(target - m.off, -2.5 * step, 2.5 * step);
+  // nie seitlich in jemanden hineinziehen, der gerade daneben ist
+  if (!all.some(o => { const {ahead, side, reach} = rel(o); return Math.abs(ahead) < reach + .3 && Math.abs(side - next) < 1.8 && Math.abs(side - next) < Math.abs(side - m.off); })) m.off = next;
+
+  const top = m.bike ? 4.5 : speed / 3.6;
+  let v = Math.min(top, m.v + 3 * step);
+  for (const o of all) {
+    const {ahead, side, reach} = rel(o);
+    if (ahead > 0 && Math.abs(side - m.off) < (o.kind === 'person' ? 1.3 : 1.85)) {
+      const gap = (ahead - reach - 1.2) * (o.m && o.m.dir !== m.dir ? .5 : 1);
+      v = Math.min(v, Math.sqrt(8 * Math.max(0, gap)));
+    }
+  }
+  // Fahrer und Kind: erst sehen, dann Reaktionszeit (wie Faustformel), dann Bremsweg
+  const c = project(m.road, V(me.x, me.z)), a = at(m.road, c.s), r = right(a.dir);
+  const childSide = ((me.x - a.pos.x) * r.x + (me.z - a.pos.y) * r.y) * m.dir, childAhead = (c.s - m.s) * m.dir;
+  const inWay = c.dist < w / 2 + .1 && Math.abs(childSide - m.off) < 1.4 && childAhead > m.len / 2 && childAhead < sight();
+  if (inWay && (m.seen || freeView(eyeOf(m), new THREE.Vector3(me.x, 1.1, me.z)))) m.seen += step;
+  else if (!inWay) { m.seen = 0; m.braking = false; }
+  if (m.seen >= 1.08) m.braking = true;
+  if (m.braking) v = Math.min(v, Math.max(0, m.v - (top * top / (2 * brakeDist(top * 3.6, wet))) * step));
+  // Haltelinien: Zebrastreifen, rote Ampel, Stoppschild. Wer nicht mehr rechtzeitig bremsen kann, fährt durch.
+  if (m.road === focus && !m.bike) {
+    const w2 = w / 2, waiting = c.dist < w2 + 1.3 && Math.abs(c.s - spot.s) < 2.5;
+    const mine = feature === 'stop' ? m.dir === spot.side : true;
+    const line = feature === 'zebra' ? 3 : feature === 'light' ? 3.4 : feature === 'stop' ? 3 * spot.side * m.dir + .3 : null;
+    if (line !== null && mine) {
+      const gap = (spot.s - m.s) * m.dir - line - m.len / 2;
+      let must = feature === 'zebra' ? waiting : feature === 'light' ? carLight() !== 'green' : !m.halted;
+      if (gap < -3) m.halted = m.yielding = false;
+      if (must && gap > -.5 && (m.yielding || gap >= m.v * m.v / 12)) { m.yielding = true; v = Math.min(v, Math.sqrt(8 * Math.max(0, gap))); }
+      else if (!must) m.yielding = false;
+      if (feature === 'stop' && gap < .6 && v < .8 && !m.halted) { v = 0; m.stood = (m.stood || 0) + step; if (m.stood > 1.5) { m.halted = true; m.stood = 0; } }
+    }
+  }
+  m.v = v;
+
+  let s = m.s + m.dir * v * step;
+  if (s > m.road.len || s < 0) {                                      // am Ende wieder vorne einfahren
+    const start = m.dir > 0 ? 0 : m.road.len;
+    if (occupied(m.road, start, lane * m.dir, m.len + 6)) { m.v = 0; return; }
+    s = start; m.off = lane; m.passing = false; m.halted = false;
+  }
+  m.s = s;
+  place(m.obj, m.road, m.s, m.dir, m.off);
+}
+const hitBy = (o, x, z, len, pad) => { o.updateMatrixWorld(); const p = o.worldToLocal(new THREE.Vector3(x, 0, z)); return Math.abs(p.x) < len / 2 + pad && Math.abs(p.z) < .9 + pad; };
+function walk(step) {
+  const f = axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), side = axis(['KeyD'], ['KeyA']);
+  if (!walking() || (!f && !side)) return false;
+  const k = 1.4 * step / Math.hypot(f, side), sin = Math.sin(me.yaw), cos = Math.cos(me.yaw);
+  const x = me.x + (-sin * f + cos * side) * k, z = me.z + (-cos * f - sin * side) * k;
+  if (!statics.some(o => o.kind !== 'person' && hitBy(o.obj, x, z, o.len, .25))) { me.x = x; me.z = z; }
+  return true;
+}
+function sim(step) {
+  const moved = walk(step);
+  if (light.t >= 0) { light.t += step; if (light.t > 16) light.t = -1; paintLamps(); }
+  for (const m of movers) drive(m, step);
+  const crash = walking() && movers.some(m => m.v > .3 && hitBy(m.obj, me.x, me.z, m.len, .25));
+  if (game && walking()) {
+    const a = at(focus, spot.s), r = right(a.dir).multiplyScalar(spot.side);
+    const lat = (me.x - a.pos.x) * r.x + (me.z - a.pos.y) * r.y;   // + Startseite, − gegenüber
+    if (!game.entered) {
+      game.stood = moved ? 0 : game.stood + step;
+      const turn = me.yaw - Math.atan2(r.x, r.y), look = Math.atan2(Math.sin(turn), Math.cos(turn));
+      const dir = look > .9 ? 'L' : look < -.9 ? 'R' : null;
+      if (dir && game.looks.at(-1) !== dir) game.looks.push(dir);
+      if (lat < focus.width / 2) { game.entered = true; game.stoodOk = game.stoodMax > 1; }
+      game.stoodMax = Math.max(game.stoodMax || 0, game.stood);
+    }
+    if (crash) return endGame(false);
+    if (lat < -curb()) return endGame(true);
+  } else if (crash) {
+    setPaused(true); keys.clear();
+    info('✋ Zusammenstoß', 'Spule zurück: Wann hätte man das Auto sehen können?');
+  }
+}
+
+// ---------- Zeitleiste ----------
+const HZ = 30, MAX = HZ * 300;   // höchstens 5 Minuten
+let hist = [], cur = 0, acc = 0;
+const snapshot = () => ({c: [me.x, me.z, me.yaw, me.pitch], l: light.t, m: movers.map(m => [m.s, m.off, m.v, m.passing, m.seen, m.braking, m.halted, m.yielding, m.stood, m.wait])});
+function restore(i) {
+  if (mode === 'nach') return poseItems(i / HZ);
+  const h = hist[i];
+  if (!h) return;
+  [me.x, me.z, me.yaw, me.pitch] = h.c;
+  light.t = h.l; paintLamps();
+  movers.forEach((m, k) => { [m.s, m.off, m.v, m.passing, m.seen, m.braking, m.halted, m.yielding, m.stood, m.wait] = h.m[k]; if (m.exit) poseExit(m); else place(m.obj, m.road, m.s, m.dir, m.off); });
+}
+function resetHistory() { hist = [snapshot()]; cur = acc = 0; showTime(); }
+const last_ = () => mode === 'nach' ? Math.round(duration() * HZ) : hist.length - 1;
+function showTime() {
+  $('#seek').max = last_(); $('#seek').value = cur;
+  $('#clock').textContent = (cur / HZ).toFixed(1).replace('.', ',') + ' s';
+}
+function setPaused(p) { paused = p; $('#pause').textContent = p ? '▶' : '⏸'; }
+function seek(i) { game = null; setPaused(true); cur = clamp(Math.round(i), 0, last_()); restore(cur); showTime(); }
+function tick() {
+  if (mode === 'nach') { walk(1 / HZ); if (cur >= last_()) setPaused(true); else restore(++cur); return; }
+  if (cur < hist.length - 1) { restore(++cur); return; }        // Wiedergabe
+  sim(1 / HZ);
+  hist.push(snapshot());
+  if (hist.length > MAX) hist.shift();
+  cur = hist.length - 1;
+}
+
+// ---------- Anzeige ----------
+function band(m, from, len, color) {
+  const a = m.s + m.dir * from, b = a + m.dir * len, lo = Math.max(0, Math.min(a, b)), hi = Math.min(m.road.len, Math.max(a, b));
+  if (hi > lo) ribbon(m.road, 1.8, .08, color, m.dir * m.off, lo, hi, m.zone);
+}
+const povBike = () => mode === 'nach' ? items.find(i => i.kind === 'bike') : movers.find(m => m.bike);
+const povCar = () => mode === 'nach' ? (selected && selected.kind !== 'person' ? selected : items.find(i => i.kind !== 'person')) : movers.find(m => m.zone);
+function aimDriver(cam, car) {
+  const o = car.obj; o.updateMatrixWorld();
+  const kind = car.kind || (car.bike ? 'bike' : 'car'), side = kind === 'bike' ? 0 : -.35;
+  const front = {truck: 4.5, van: 2.65, bike: .35}[kind] ?? .95, y = {truck: 2.4, van: 1.9, bike: 1.6}[kind] ?? 1.45;
+  cam.position.copy(o.localToWorld(new THREE.Vector3(front, y, side)));
+  cam.lookAt(o.localToWorld(new THREE.Vector3(front + 20, 1, side)));
+}
+// Ein Durchgang: kind = 'map' | 'child' | 'driver'. Der Fahrer sieht das Kind erst ab der Richtweite.
+function draw(cam, kind) {
+  const top = kind === 'map';
+  scene.fog = top ? null : new THREE.Fog(SKIES[sky][0], SKIES[sky][3], SKIES[sky][4]);
+  eyes.visible = mode === 'ueben' && (top || kind === 'driver' && Math.hypot(cam.position.x - me.x, cam.position.z - me.z) <= sight());
+  eyes.getObjectByName('pin').visible = top;
+  for (const m of movers) if (m.zone) m.zone.children.forEach(c => { if (c.isLine) c.visible = top; if (c.isSprite) c.visible = kind !== 'child'; });
+  renderer.render(scene, cam);
+}
+// Vier Blicke auf denselben Moment
+const topCam = new THREE.PerspectiveCamera(60, 1, .1, 900);
+function viewport(rect, cam, kind) {
+  const y = innerHeight - rect.bottom;
+  cam.aspect = rect.width / rect.height; cam.updateProjectionMatrix();
+  renderer.setViewport(rect.left, y, rect.width, rect.height); renderer.setScissor(rect.left, y, rect.width, rect.height);
+  draw(cam, kind);
+}
+function drawAll(car, bike) {
+  $('#pip').hidden = true;
+  renderer.setClearColor(0x10233f); renderer.clear();
+  renderer.setScissorTest(true);
+  const cells = $$('#grid span'), a = at(focus, spot.s).pos, r = right(at(focus, spot.s).dir).multiplyScalar(spot.side * 16);
+  const views = [
+    ['Von oben', () => { topCam.position.set(a.x + r.x, 30, a.y + r.y); topCam.lookAt(a.x, 0, a.y); return 'map'; }],
+    ['Person am Rand', () => { topCam.position.set(me.x, 1.15, me.z); topCam.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); return 'child'; }],
+    ['Autofahrer', car && (() => { aimDriver(topCam, car); return 'driver'; })],
+    ['Radfahrer', bike && (() => { aimDriver(topCam, bike); return 'driver'; })]
+  ];
+  views.forEach(([name, aim], i) => {
+    cells[i].textContent = aim ? name : name + ': nicht beteiligt';
+    if (aim) { const kind = aim(); viewport(cells[i].getBoundingClientRect(), topCam, kind); }
+  });
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+}
+let last = performance.now(), frame = 0;
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (!focus || !$('#home').hidden || !$('#learn').hidden || !$('#start').hidden) return;
+  const turn = axis(['ArrowLeft'], ['ArrowRight']);
+  if (walking() && turn) me.yaw += turn * 1.8 * dt;
+  const stepping = walking() && (axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']) || axis(['KeyD'], ['KeyA']));
+  // Gehen beendet die Pause; mitten in der Zeitleiste beginnt ab hier ein neuer Verlauf
+  if (stepping && mode === 'ueben' && (paused || cur < hist.length - 1)) { hist.length = cur + 1; setPaused(false); }
+  if (stepping && mode === 'nach' && paused) walk(dt);
+  if (!paused) { for (acc += dt * +$('#rate').value; acc >= 1 / HZ && !paused; acc -= 1 / HZ) tick(); showTime(); }
+
+  const childAt = new THREE.Vector3(me.x, 1.15, me.z);
+  let lit = false;
+  frame++;
+  for (const m of movers) if (m.zone) {
+    m.zone.children.forEach(c => c.geometry && !c.isSprite && c.geometry.dispose()); m.zone.clear();
+    const R = reactDist(speed), B = brakeDist(speed, wet);
+    band(m, m.len / 2, R, 0xff9f1c); band(m, m.len / 2 + R, B, 0xe63946); band(m, m.len / 2 + R + B, 15, 0x2dc653);
+    for (const [d, color] of [[R, '#c97700'], [R + B, '#c1121f']]) {
+      const s = m.s + m.dir * (m.len / 2 + d);
+      if (s > 0 && s < m.road.len) { const a = at(m.road, s), r = right(a.dir).multiplyScalar(m.off * m.dir); label(m_(d), color, a.pos.x + r.x, .9, a.pos.y + r.y, m.zone, 1.8); }
+    }
+    const eye = eyeOf(m), v = childAt.clone().sub(eye);
+    if (v.length() < sight() && new THREE.Vector3(1, 0, 0).applyQuaternion(m.obj.quaternion).dot(v) > 0) {
+      lit = true;
+      m.zone.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([eye, childAt]), new THREE.LineBasicMaterial({color: freeView(eye, childAt) ? 0x00c853 : 0xff1744})));
+    }
+  }
+  eyes.position.set(me.x, 0, me.z); eyes.rotation.y = me.yaw + Math.PI / 2;
+  const jacket = eyes.children[2];
+  jacket.material = mats.me ||= new THREE.MeshLambertMaterial();
+  mats.me.color.set(clothes[wear]); mats.me.emissive.set(wear === 'reflect' && sky !== 'day' && lit ? 0xaacc00 : 0);
+
+  if (walking()) { camera.position.set(me.x, view === 'child' ? 1.15 : 1.62, me.z); camera.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); }
+  const car = povCar();
+  const bike = povBike();
+  if (view === 'driver' && car) aimDriver(camera, car);
+  if (view === 'bike' && bike) aimDriver(camera, bike);
+  if (view === 'split') return drawAll(car, bike);
+  draw(camera, view === 'driver' || view === 'bike' ? 'driver' : walking() ? 'child' : 'map');
+
+  // Zweiter Blick: immer der jeweils andere Beteiligte
+  const other = view === 'driver' ? 'child' : 'driver', show = pipOn && (other === 'child' ? mode === 'ueben' || view === 'driver' : !!car);
+  $('#pip').hidden = !show;
+  if (show) {
+    const r = $('#pip').getBoundingClientRect(), y = innerHeight - r.bottom;
+    if (other === 'driver') aimDriver(pipCam, car);
+    else { pipCam.position.set(me.x, 1.15, me.z); pipCam.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); }
+    pipCam.aspect = r.width / r.height; pipCam.updateProjectionMatrix();
+    $('#pip span').textContent = other === 'driver' ? 'Blick des Fahrers' : 'Blick der Person';
+    renderer.setScissorTest(true); renderer.setViewport(r.left, y, r.width, r.height); renderer.setScissor(r.left, y, r.width, r.height);
+    draw(pipCam, other);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+  }
+});
+
+// ---------- Bedienung ----------
+let down = null;
+const el = renderer.domElement;
+el.addEventListener('pointerdown', e => down ||= {id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY});
+addEventListener('pointermove', e => {
+  if (e.pointerId !== down?.id || !walking()) return;
+  me.yaw += (e.clientX - down.lx) * .006;
+  me.pitch = Math.max(-.8, Math.min(.6, me.pitch + (e.clientY - down.ly) * .004));
+  down.lx = e.clientX; down.ly = e.clientY;
+});
+addEventListener('pointerup', e => {
+  if (e.pointerId !== down?.id) return;
+  const tap = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6; down = null;
+  if (!tap || e.target !== el || walking() || view === 'driver' || (!tool && mode !== 'nach')) return;
+  ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera);
+  ray.far = Infinity;
+  scene.updateMatrixWorld();
+  const hit = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+  if (!hit) return;
+  const q = V(hit.x, hit.z);
+  if (tool === 'photo') {
+    const onHouse = ray.intersectObjects(buildings.map(b => b.mesh))[0];
+    const ph = {x: onHouse?.point.x ?? q.x, z: onHouse?.point.z ?? q.y, url: pendingPhoto};
+    if (addPhoto(ph)) { tool = null; info('Hausfoto', 'Angebracht. Schau es dir in der Ansicht „Kind“ an.'); }
+    return;
+  }
+  if (mode === 'nach') return editTap(q);
+  if (tool === 'spot') { if (setSpot(q)) { setFeature(null); clearActors(); applySettings(); info('Übungsstelle', focus.tags.name || 'Straße ohne Namen'); } return; }
+  const best = roads.filter(r => r.car).map(r => ({r, ...project(r, q)})).sort((a, b) => a.dist - b.dist)[0];
+  const a = at(best.r, best.s), dir = q.clone().sub(a.pos).dot(right(a.dir)) < 0 ? -1 : 1;
+  const obj = addActor(tool, best.r, best.s, dir);
+  if (tool === 'person') {
+    obj.position.set(q.x, 0, q.y);
+    Object.assign(statics.at(-1), {s: best.s, lat: q.clone().sub(a.pos).dot(right(a.dir))});
+  }
+});
+addEventListener('pointercancel', () => down = null);
+for (const b of $$('[data-key]')) {
+  b.addEventListener('pointerdown', () => keys.add(b.dataset.key));
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => keys.delete(b.dataset.key));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+addEventListener('keydown', e => {
+  if (!focus || !$('#start').hidden || e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  if (/^(Key[WASD]|Arrow)/.test(e.code)) { e.preventDefault(); if (walking()) keys.add(e.code); }
+  if (e.code === 'Space') { e.preventDefault(); $('#pause').click(); }
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+$$('[data-view]').forEach(b => b.onclick = () => { if (b.dataset.view !== 'child') game = null; setView(b.dataset.view); });
+$$('[data-wear]').forEach(b => b.onclick = () => { wear = b.dataset.wear; applySettings(); });
+$$('[data-place]').forEach(b => b.onclick = () => {
+  tool = tool === b.dataset.place ? null : b.dataset.place; mark('place', tool);
+  if (tool) { game = null; setView('map'); info('Hinstellen', 'Tippe auf die Karte. Auf welcher Straßenseite du tippst, bestimmt die Fahrtrichtung.'); }
+});
+$$('[data-sky]').forEach(b => b.onclick = () => { sky = b.dataset.sky; applySettings(); });
+$('#speed').oninput = e => { speed = +e.target.value; showStop(); hist.length = cur + 1; };
+$('#rain').onclick = e => { wet = !wet; e.currentTarget.classList.toggle('on', wet); showStop(); };
+$('#press').onclick = () => { if (light.t < 0) { light.t = 0; hist.length = cur + 1; setPaused(false); } };
+$('#aerial').onclick = async e => {
+  const b = e.currentTarget;
+  if (aerialMesh) { world.remove(aerialMesh); aerialMesh = null; roadLook(false); b.classList.remove('on'); $('#lgln').hidden = true; return; }
+  b.disabled = true;
+  try { aerialMesh = await loadAerial(); world.add(aerialMesh); roadLook(true); b.classList.add('on'); $('#lgln').hidden = false; }
+  catch (err) { info('Luftbild', 'Nicht verfügbar (' + err.message + '). Es gibt es zurzeit nur für Niedersachsen und nur online.'); }
+  b.disabled = false;
+};
+let pendingPhoto = null;
+$('#photo').onclick = () => $('#photoFile').click();
+$('#photoFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  try {
+    const img = await createImageBitmap(file), k = Math.min(1, 640 / Math.max(img.width, img.height));
+    const c = h('canvas', {width: img.width * k, height: img.height * k});
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    pendingPhoto = c.toDataURL('image/jpeg', .8);
+    tool = 'photo'; setView('map'); info('Hausfoto', 'Tippe auf das Haus. Das Foto bleibt auf diesem Gerät (und in gespeicherten Dateien).');
+  } catch { info('Hausfoto', 'Dieses Bild kann ich nicht lesen.'); }
+};
+$('#pipBtn').onclick = e => { pipOn = !pipOn; e.currentTarget.classList.toggle('on', pipOn); };
+$('#pause').onclick = () => {
+  const ended = mode === 'nach' ? cur >= last_() : cur === hist.length - 1 && hist.length > 1 && movers.some(m => m.v > .3 && hitBy(m.obj, me.x, me.z, m.len, .25));
+  if (paused && ended) seek(0);  // am Ende oder nach Unfall: von vorn
+  setPaused(!paused);
+};
+$('#back2').onclick = () => seek(cur - 2 * HZ);
+$('#fwd2').onclick = () => seek(cur + 2 * HZ);
+$('#seek').oninput = e => seek(+e.target.value);
+// Aufnahme der 3D-Ansicht (ohne Bedienknöpfe); der Browser speichert die Datei lokal.
+let rec;
+$('#rec').onclick = e => {
+  const b = e.currentTarget;
+  if (rec) { rec.stop(); rec = null; b.textContent = '⏺ Video'; return; }
+  if (!window.MediaRecorder || !el.captureStream) return info('Aufnahme', 'Dieser Browser kann nicht aufnehmen.');
+  const chunks = [], r = rec = new MediaRecorder(el.captureStream(30));
+  r.ondataavailable = ev => chunks.push(ev.data);
+  r.onstop = () => {
+    const blob = new Blob(chunks, {type: r.mimeType}), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'schulweg.' + (r.mimeType.includes('mp4') ? 'mp4' : 'webm'); a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  };
+  r.start(); b.textContent = '⏹ Speichern';
+};
+// Nur verlinken: Googles Bedingungen verbieten, Inhalte aus Maps/Street View zu übernehmen.
+$('#sv').onclick = () => {
+  const p = at(focus, spot.s).pos, lat = origin.lat - p.y / 110540, lon = origin.lon + p.x / (111320 * Math.cos(origin.lat * Math.PI / 180));
+  if (!origin.lat && !origin.lon) return info('Street View', 'Die Demo-Straße gibt es nicht wirklich.');
+  window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}`, '_blank', 'noopener');
+};
+$('#menu').onclick = () => { const p = $(mode === 'nach' ? '#edit' : '#tools'); p.hidden = !p.hidden; };
+$('#clear').onclick = () => { game = null; setFeature(null); clearActors(); applySettings(); };
+$('#game').onclick = startGame;
+for (const name of Object.keys(SCENARIOS)) {
+  const b = document.createElement('button'); b.textContent = name; b.onclick = () => scenario(name); $('#scen').append(b);
+}
+
+// ---------- Nachstellen ----------
+const SIZE = {car: [4.2, 1.8], van: [5.2, 1.8], truck: [8.8, 2.4], bike: [1.8, .6], person: [.6, .6]};
+const NAMES = {car: 'Auto', van: 'Transporter', truck: 'LKW', bike: 'Rad', person: 'Person'};
+const COLORS = ['#d62828', '#1d6fd6', '#2a9d43', '#ffb703', '#7b2cbf', '#222831', '#f1f1f1'];
+let items = [], signs = [], selected = null, drawing = false;
+const signGroup = new THREE.Group(); scene.add(signGroup);
+
+// Überlappen sich zwei gedrehte Rechtecke? (Trennachsen)
+function overlap(a, b) {
+  const axes = o => [o.dir, right(o.dir)], d = b.pos.clone().sub(a.pos);
+  return [...axes(a), ...axes(b)].every(ax => {
+    const reach = o => Math.abs(o.dir.dot(ax)) * o.size[0] / 2 + Math.abs(right(o.dir).dot(ax)) * o.size[1] / 2;
+    return Math.abs(d.dot(ax)) < reach(a) + reach(b);
+  });
+}
+console.assert(overlap({pos: V(0, 0), dir: V(1, 0), size: [4, 2]}, {pos: V(2.5, 0), dir: V(0, 1), size: [4, 2]}) && !overlap({pos: V(0, 0), dir: V(1, 0), size: [4, 2]}, {pos: V(0, 2.5), dir: V(1, 0), size: [4, 2]}), 'Überlappung');
+
+function stateAt(it, t) {
+  const size = SIZE[it.kind];
+  if (it.pts.length < 2 || !it.speed) return {pos: V(...it.pts[0]), dir: V(...it.dir), size};
+  const p = makePath(it.pts.map(q => V(...q)));
+  return {...at(p, Math.max(0, t - it.delay) * it.speed / 3.6), size};
+}
+const duration = () => Math.min(120, Math.max(8, ...items.map(it => it.pts.length > 1 && it.speed ? it.delay + makePath(it.pts.map(q => V(...q))).len / (it.speed / 3.6) + 2 : 0)));
+function poseItems(t) {
+  for (const it of items) {
+    const {pos, dir} = stateAt(it, t);
+    it.obj.position.set(pos.x, 0, pos.y); it.obj.rotation.y = -Math.atan2(dir.y, dir.x);
+    it.tag.position.set(pos.x, it.kind === 'truck' ? 4.4 : 3, pos.y);
+  }
+}
+function firstContact() {
+  for (let t = 0; t <= duration(); t += .05) {
+    const st = items.map(it => stateAt(it, t));
+    for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) if (overlap(st[i], st[j])) return {t, a: items[i], b: items[j]};
+  }
+  return null;
+}
+// Baut Fahrzeuge, Namen und Wege neu auf
+function refresh() {
+  actors.children.filter(o => o !== eyes).forEach(o => actors.remove(o));
+  signGroup.clear();
+  for (const it of items) {
+    it.obj = it.kind === 'person' ? person(new THREE.Color(it.color).getHex()) : vehicle(it.kind, new THREE.Color(it.color).getHex());
+    actors.add(it.obj);
+    it.tag = label((it === selected ? '▶ ' : '') + it.name, it.color === '#f1f1f1' || it.color === '#ffb703' ? '#5b6b84' : it.color, 0, 3, 0, actors, 3);
+    if (it.pts.length > 1) {
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(it.pts.map(([x, z]) => new THREE.Vector3(x, .25, z))), new THREE.LineBasicMaterial({color: it.color}));
+      actors.add(line);
+      for (const [x, z] of it.pts.slice(1)) mesh(new THREE.SphereGeometry(.28, 8, 6), new THREE.Color(it.color).getHex(), x, .25, z, actors);
+    }
+  }
+  for (const s of signs) signPost(s.code, s.x, s.z, signGroup);
+  cur = Math.min(cur, last_()); poseItems(cur / HZ); showTime(); showItem();
+}
+function showItem() {
+  $('#list').replaceChildren(...items.map(it => h('button', {textContent: '● ' + it.name, className: it === selected ? 'on' : '', style: it === selected ? '' : `color:${it.color === '#f1f1f1' ? '#5b6b84' : it.color}`, onclick: () => select(it)})));
+  if (!items.length) $('#list').append(h('small', {textContent: 'Wähle oben ein Fahrzeug und tippe auf die Karte.'}));
+  $('#item').hidden = !selected;
+  if (selected) {
+    if (document.activeElement !== $('#name')) $('#name').value = selected.name;
+    $('#vItem').value = selected.speed; $('#vText').textContent = `${selected.speed} km/h · Anhalteweg ${m_(stopDist(selected.speed))}`; $('#delay').value = selected.delay;
+    $('#draw').classList.toggle('on', drawing); $('#draw').textContent = drawing ? '✔ Weg fertig' : '✏️ Weg zeichnen';
+    $('#colors').replaceChildren(...COLORS.map(c => h('button', {className: 'swatch' + (c === selected.color ? ' on' : ''), style: 'background:' + c, ariaLabel: 'Farbe ' + c, onclick: () => { selected.color = c; refresh(); }})));
+  }
+  const hit = items.length > 1 ? firstContact() : null;
+  $('#crash').replaceChildren(hit ? h('button', {textContent: `💥 ${hit.a.name} und ${hit.b.name} berühren sich nach ${hit.t.toFixed(1).replace('.', ',')} s – ansehen`, onclick: () => seek(hit.t * HZ)}) : h('small', {textContent: items.length > 1 ? 'Keine Berührung.' : 'Mindestens zwei Beteiligte hinstellen.'}));
+}
+function select(it) { selected = it; drawing = false; refresh(); }
+function editTap(q) {
+  if (tool?.startsWith('add:')) {
+    const kind = tool.slice(4), best = roads.filter(r => r.car).map(r => ({r, ...project(r, q)})).sort((a, b) => a.dist - b.dist)[0];
+    const a = at(best.r, best.s), d = a.dir.multiplyScalar(q.clone().sub(a.pos).dot(right(a.dir)) < 0 ? -1 : 1);
+    const n = items.filter(i => i.kind === kind).length;
+    items.push(selected = {kind, name: `${NAMES[kind]} ${String.fromCharCode(65 + n % 26)}`, color: COLORS[items.length % COLORS.length], pts: [[q.x, q.y]], dir: [d.x, d.y], speed: kind === 'person' ? 5 : kind === 'bike' ? 15 : 30, delay: 0});
+    tool = null; mark('add', null); refresh(); seek(0);
+  } else if (tool?.startsWith('sign:')) {
+    signs.push({code: tool.slice(5), x: q.x, z: q.y}); tool = null; $('#signAdd').value = ''; refresh();
+  } else if (drawing && selected) {
+    selected.pts.push([q.x, q.y]); seek(0); refresh();
+  } else {
+    const near = items.map(it => ({it, d: V(it.obj.position.x, it.obj.position.z).distanceTo(q)})).sort((a, b) => a.d - b.d)[0];
+    if (near && near.d < 4) select(near.it);
+  }
+}
+$$('[data-add]').forEach(b => b.onclick = () => { drawing = false; tool = 'add:' + b.dataset.add; mark('add', b.dataset.add); setView(view === 'plan' ? 'plan' : 'map'); info('Hinstellen', 'Tippe auf die Karte, wo das Fahrzeug am Anfang steht.'); });
+for (const [code, title] of SIGNS) $('#signAdd').append(h('option', {value: code, textContent: title}));
+$('#signAdd').onchange = e => { if (e.target.value) { tool = 'sign:' + e.target.value; info('Schild', 'Tippe auf die Stelle, an der das Schild steht.'); } };
+$('#draw').onclick = () => { drawing = !drawing; tool = null; mark('add', null); if (drawing) { seek(0); info('Weg zeichnen', 'Tippe nacheinander die Punkte an, über die es fährt. Dann ▶ drücken.'); } showItem(); };
+$('#undo').onclick = () => { if (selected.pts.length > 1) { selected.pts.pop(); seek(0); refresh(); } };
+$('#turn').onclick = () => { const [x, y] = selected.dir, c = Math.cos(Math.PI / 8), s = Math.sin(Math.PI / 8); selected.dir = [x * c - y * s, x * s + y * c]; refresh(); };
+$('#del').onclick = () => { items.splice(items.indexOf(selected), 1); selected = null; drawing = false; refresh(); };
+$('#name').oninput = e => { selected.name = e.target.value.slice(0, 30) || NAMES[selected.kind]; refresh(); };
+$('#vItem').oninput = e => { selected.speed = +e.target.value; refresh(); };
+$('#delay').onchange = e => { selected.delay = clamp(+e.target.value || 0, 0, 60); refresh(); };
+
+// ---------- Speichern, Laden, Vorführen ----------
+const KEY = 'sichtweise.v1';
+const readAll = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+const writeAll = list => { try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; } };
+const snapshotScene = name => ({
+  v: 1, name, mode, origin, elements: mapData, spot: {road: roads.indexOf(focus), s: spot.s, side: spot.side},
+  sky, speed, wet, wear, feature, note: $('#note').value, scene: scene_name,
+  setup: mode === 'ueben' ? setup : [], signs, photos,
+  items: items.map(({kind, name, color, pts, dir, speed, delay}) => ({kind, name, color, pts, dir, speed, delay}))
+});
+// Dateien von außen nur mit erwarteten Werten übernehmen
+function valid(d) {
+  const num = Number.isFinite, pair = p => Array.isArray(p) && p.length === 2 && p.every(num);
+  return d?.v === 1 && typeof d.name === 'string' && ['ueben', 'nach'].includes(d.mode) && num(d.origin?.lat) && num(d.origin?.lon)
+    && Array.isArray(d.elements) && d.elements.length < 20000 && num(d.spot?.s) && num(d.speed) && ['day', 'dusk', 'night', 'fog'].includes(d.sky) && ['dark', 'light', 'reflect'].includes(d.wear)
+    && [null, 'zebra', 'island', 'light', 'stop', 'drive'].includes(d.feature)
+    && Array.isArray(d.setup) && d.setup.length < 100 && d.setup.every(a => LEN[a.kind] && num(a.s) && num(a.road))
+    && Array.isArray(d.items) && d.items.length < 50 && d.items.every(i => SIZE[i.kind] && COLORS.includes(i.color) && typeof i.name === 'string' && pair(i.dir) && Array.isArray(i.pts) && i.pts.length && i.pts.length < 200 && i.pts.every(pair) && num(i.speed) && num(i.delay))
+    && (d.photos === undefined || Array.isArray(d.photos) && d.photos.length < 10 && d.photos.every(p => num(p.x) && num(p.z) && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.url)))
+    && Array.isArray(d.signs) && d.signs.length < 100 && d.signs.every(s => SIGNS.some(x => x[0] === s.code) && num(s.x) && num(s.z));
+}
+function loadScene(d) {
+  build(d.elements, d.origin.lat, d.origin.lon);
+  focus = roads[d.spot.road] || roads.find(r => r.car);
+  if (!focus) return;
+  spot = {s: d.spot.s, side: d.spot.side < 0 ? -1 : 1};
+  markHome();
+  for (const ph of d.photos || []) addPhoto(ph);
+  enter(d.mode, false);
+  sky = d.sky; speed = d.speed; wet = !!d.wet; wear = d.wear; scene_name = d.scene;
+  $('#note').value = String(d.note || '').slice(0, 2000);
+  if (d.mode === 'ueben') {
+    setFeature(d.feature);
+    for (const a of d.setup) if (roads[a.road]) addActor(a.kind, roads[a.road], a.s, a.dir < 0 ? -1 : 1);
+    if (d.feature === 'drive') addExit();
+    if (SCENARIOS[d.scene]) info(d.name, SCENARIOS[d.scene].text);
+  } else {
+    items = structuredClone(d.items); signs = structuredClone(d.signs); selected = null; refresh();
+    if (d.note) info(d.name, d.note);
+  }
+  applySettings(); seek(0); setView(d.mode === 'nach' ? 'plan' : 'map');
+}
+function download(name, blob) {
+  const a = h('a', {href: URL.createObjectURL(blob), download: name}); a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const fileName = t => t.replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 40) || 'situation';
+$('#save').onclick = () => {
+  const box = $('#info'), name = h('input', {type: 'text', maxLength: 60, value: mode === 'nach' ? 'Unfallskizze' : scene_name, ariaLabel: 'Name der Situation'});
+  const done = h('p');
+  box.replaceChildren(h('b', {textContent: 'Situation speichern'}), name,
+    h('button', {textContent: '💾 Auf diesem Gerät', onclick: () => { const list = readAll(); list.push(snapshotScene(name.value || 'Situation')); done.textContent = writeAll(list) ? '✅ Gespeichert' : 'Speicher voll oder gesperrt. Nimm „Als Datei“.'; }}),
+    h('button', {textContent: '⬇️ Als Datei', onclick: () => download(fileName(name.value) + '.json', new Blob([JSON.stringify(snapshotScene(name.value || 'Situation'))], {type: 'application/json'}))}),
+    done, h('button', {textContent: 'Schließen', onclick: () => box.hidden = true}));
+  box.hidden = false;
+};
+let presentAt = -1;
+function present(i) {
+  const list = readAll();
+  presentAt = (i + list.length) % list.length;
+  loadScene(list[presentAt]);
+  $('#tools').hidden = $('#edit').hidden = true; $('#present').hidden = false;
+  $('#presentText').textContent = `${presentAt + 1} / ${list.length} · ${list[presentAt].name}`;
+}
+$('#prev').onclick = () => present(presentAt - 1);
+$('#next').onclick = () => present(presentAt + 1);
+$('#endPresent').onclick = () => { $('#present').hidden = true; goHome(); };
+function showSaved() {
+  const list = readAll(), file = h('input', {type: 'file', accept: '.json,application/json'}), msg = h('p');
+  file.onchange = async () => {
+    try {
+      const d = JSON.parse(await file.files[0].text());
+      if (!valid(d)) throw new Error('Format');
+      writeAll([...readAll(), d]); loadScene(d);
+    } catch { msg.textContent = 'Diese Datei ist keine gespeicherte Situation.'; }
+  };
+  $('#saved').replaceChildren(
+    ...(list.length ? [h('button', {textContent: '▶ Alle vorführen', className: 'on', onclick: () => present(0)})] : [h('p', {textContent: 'Noch nichts gespeichert.'})]),
+    ...list.map((d, i) => h('div', {className: 'row'}, h('button', {textContent: `${d.mode === 'nach' ? '📐' : '🚸'} ${d.name}`, onclick: () => valid(d) && loadScene(d)}), h('button', {textContent: '🗑', ariaLabel: 'Löschen', onclick: e => { const b = e.currentTarget; if (b.textContent === '🗑') return b.textContent = 'Wirklich löschen?'; list.splice(i, 1); writeAll(list); showSaved(); }}))),
+    h('p', {textContent: 'Datei öffnen:'}), file, msg);
+  $('#saved').hidden = false;
+}
+
+// ---------- Start ----------
+const UI = ['#top', '#time', '#attr', '#tools', '#edit', '#move', '#look', '#info', '#pip', '#present'];
+function hideUI() { for (const id of UI) $(id).hidden = true; setPaused(true); keys.clear(); tool = null; drawing = false; game = null; }
+function goHome() { hideUI(); $('#start').hidden = $('#learn').hidden = $('#saved').hidden = true; $('#home').hidden = false; }
+function enter(m, fresh = true) {
+  mode = m; hideUI();
+  $('#home').hidden = $('#start').hidden = true;
+  for (const id of ['#top', '#time', '#attr']) $(id).hidden = false;
+  $(m === 'nach' ? '#edit' : '#tools').hidden = false;
+  setFeature(null); clearActors(); signs = []; signGroup.clear(); $('#note').value = ''; mark('place', null); mark('add', null);
+  setView(m === 'nach' ? 'plan' : 'map');
+  if (!fresh) return;
+  if (m === 'nach') { sky = 'day'; wet = false; applySettings(); refresh(); setPaused(true); info('Nachstellen', '1. Fahrzeuge hinstellen\n2. Name und Farbe wählen\n3. Weg zeichnen, Tempo einstellen\n4. Abspielen und speichern'); }
+  else scenario('Freie Sicht');
+}
+let wanted = 'ueben';
+function go(target) {
+  if (target === 'lernen') { $('#home').hidden = true; $('#learn').hidden = false; return showLesson('Zu Fuß'); }
+  if (target === 'saved') return showSaved();
+  wanted = target;
+  if (focus) return enter(target);
+  $('#home').hidden = true; $('#start').hidden = false;
+}
+$$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+$('#homeBtn').onclick = $('#learnBack').onclick = $('#cancel').onclick = goHome;
+$('#back').onclick = () => { hideUI(); wanted = mode; $('#start').hidden = false; };
+$('#shot').onclick = () => el.toBlob(b => download('sichtweise.png', b));
+
+const say = t => $('#msg').textContent = t;
+async function open(lat, lon, elements) {
+  try {
+    say('Straße wird gebaut …');
+    elements ||= await loadMap(lat, lon);
+    build(elements, lat, lon);
+    if (!setSpot(V(0, 0))) { focus = undefined; return say('Hier wurde keine befahrbare Straße gefunden.'); }
+    markHome(); say(''); enter(wanted);
+  } catch (e) {
+    console.error(e);
+    say('Der Kartenserver antwortet nicht (' + e.message + '). Bitte in einer Minute erneut versuchen oder die Demo-Straße öffnen. In einer Dateivorschau sind Kartenabrufe oft gesperrt.');
+  }
+}
+$('#form').onsubmit = async e => {
+  e.preventDefault(); $('#hits').replaceChildren(); say('Suche …');
+  try {
+    const {features} = await getJSON('https://photon.komoot.io/api/?lang=de&limit=5&q=' + encodeURIComponent($('#q').value));
+    say(features.length ? 'Welche Adresse ist gemeint?' : 'Nichts gefunden. Schreibweise prüfen.');
+    for (const f of features) {
+      const p = f.properties, [lon, lat] = f.geometry.coordinates;
+      $('#hits').append(h('button', {textContent: [[p.street || p.name, p.housenumber].filter(Boolean).join(' '), [p.postcode, p.city || p.county].filter(Boolean).join(' ')].filter(Boolean).join(', '), onclick: () => open(lat, lon)}));
+    }
+  } catch (err) { say('Adresssuche nicht erreichbar (' + err.message + ').'); }
+};
+$('#here').onclick = () => {
+  say('Standort wird ermittelt …');
+  if (!navigator.geolocation) return say('Kein Standort verfügbar.');
+  navigator.geolocation.getCurrentPosition(p => open(p.coords.latitude, p.coords.longitude), () => say('Standort nicht freigegeben. Bitte Adresse eingeben.'), {timeout: 10000});
+};
+$('#demo').onclick = () => open(0, 0, demoData());
+</script>
+</body>
+</html>
