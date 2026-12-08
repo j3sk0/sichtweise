@@ -64,11 +64,11 @@ small{color:#5b6b84}
 #info{top:60px;right:8px;width:min(330px,56vw);max-height:30vh;overflow:auto;font-size:14px}
 #pip{position:fixed;top:60px;left:8px;width:min(340px,40vw);aspect-ratio:16/10;border:3px solid #fff;border-radius:10px;pointer-events:none;box-shadow:0 4px 16px #0006}
 #pip span{position:absolute;left:0;bottom:0;background:#10233fd9;color:#fff;font-size:12px;padding:2px 8px;border-radius:0 8px 0 6px}
-.pad{position:fixed;bottom:84px;display:grid;gap:6px;grid-template-columns:repeat(var(--n),58px)}
-.pad button{height:54px;font-size:22px;padding:0;touch-action:none;background:#ffffffd9}
-#move{left:12px;--n:3}
-#look{right:12px;--n:2}
-#tools:not([hidden])~.pad,#edit:not([hidden])~.pad{display:none}
+#move{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);text-align:center;color:#fff;text-shadow:0 1px 3px #000}
+#move[hidden]{display:none}
+#stick{width:120px;height:120px;border-radius:50%;background:#10233f66;border:3px solid #fffc;position:relative;touch-action:none;cursor:grab;box-shadow:0 2px 10px #0006}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0007}
+#tools:not([hidden])~#move,#edit:not([hidden])~#move{display:none}
 #speed{flex:1;min-width:140px;max-width:300px}
 #stopbar{flex:1 1 100%;max-width:560px;height:22px}
 .swatch{width:30px;height:30px;padding:0;border-radius:50%;border:3px solid #fff}
@@ -181,11 +181,7 @@ small{color:#5b6b84}
 
 <div id="present" class="box" hidden><button id="prev">◀</button><div id="presentText"></div><button id="next">▶</button><button id="endPresent">Beenden</button></div>
 
-<div id="move" class="pad" hidden>
-  <span></span><button data-key="KeyW" aria-label="vorwärts">▲</button><span></span>
-  <button data-key="KeyA" aria-label="nach links gehen">◀</button><button data-key="KeyS" aria-label="rückwärts">▼</button><button data-key="KeyD" aria-label="nach rechts gehen">▶</button>
-</div>
-<div id="look" class="pad" hidden><button data-key="ArrowLeft" aria-label="nach links schauen">↺</button><button data-key="ArrowRight" aria-label="nach rechts schauen">↻</button></div>
+<div id="move" hidden><div id="stick" aria-label="Laufen: drücken und ziehen. Nach oben geht vorwärts, zur Seite dreht man sich."><i></i></div><small>Ziehen zum Laufen</small></div>
 <div id="time" class="box" hidden>
   <button id="back2" aria-label="2 Sekunden zurück">⏪</button><button id="pause" aria-label="Pause oder Abspielen">⏸</button><button id="fwd2" aria-label="2 Sekunden vor">⏩</button>
   <input type="range" id="seek" min="0" max="0" value="0" aria-label="Zeitleiste"><span id="clock">0,0 s</span>
@@ -625,6 +621,7 @@ let view = 'map', sky = 'day', speed = 30, wet = false, wear = 'dark', mode = 'u
 const me = {x: 0, z: 0, yaw: 0, pitch: -.05};
 const keys = new Set();
 const padKeys = new Set(), remoteKeys = new Set();   // Controller und Handy wirken wie gedrückte Tasten
+const joy = {x: 0, y: 0};   // Joystick, -1 … 1; nach oben ist y negativ
 const held = k => keys.has(k) || padKeys.has(k) || remoteKeys.has(k);
 const axis = (plus, minus) => (plus.some(held) ? 1 : 0) - (minus.some(held) ? 1 : 0);
 const walking = () => view === 'child' || view === 'adult';
@@ -665,7 +662,7 @@ function setView(v) {
   if ((v === 'bike' || v === 'split') && mode === 'ueben' && !movers.some(m => m.bike)) addActor('bike', focus, spot.s - spot.side * 20, spot.side);
   $('#grid').hidden = v !== 'split';
   if (v === 'split') { $('#tools').hidden = $('#edit').hidden = $('#info').hidden = true; }
-  $('#move').hidden = $('#look').hidden = !walking();
+  $('#move').hidden = !walking();
   keys.clear();
   if (walking()) $('#tools').hidden = $('#edit').hidden = true;
   applySky();
@@ -926,9 +923,9 @@ function drive(m, step) {
 }
 const hitBy = (o, x, z, len, pad) => { o.updateMatrixWorld(); const p = o.worldToLocal(new THREE.Vector3(x, 0, z)); return Math.abs(p.x) < len / 2 + pad && Math.abs(p.z) < .9 + pad; };
 function walk(step) {
-  const f = axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']), side = axis(['KeyD'], ['KeyA']);
+  const f = clamp(axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']) - joy.y, -1, 1), side = axis(['KeyD'], ['KeyA']);
   if (!walking() || (!f && !side)) return false;
-  const k = 1.4 * step / Math.hypot(f, side), sin = Math.sin(me.yaw), cos = Math.cos(me.yaw);
+  const k = 1.4 * step * Math.min(1, Math.hypot(f, side)) / Math.hypot(f, side), sin = Math.sin(me.yaw), cos = Math.cos(me.yaw);
   const x = me.x + (-sin * f + cos * side) * k, z = me.z + (-cos * f - sin * side) * k;
   if (!statics.some(o => o.kind !== 'person' && hitBy(o.obj, x, z, o.len, .25))) { me.x = x; me.z = z; }
   return true;
@@ -1043,9 +1040,9 @@ renderer.setAnimationLoop(now => {
   if (performance.now() - remoteSeen > 700) remoteKeys.clear();
   pollPad(dt);
   if (!focus || !$('#home').hidden || !$('#learn').hidden || !$('#start').hidden) return;
-  const turn = axis(['ArrowLeft'], ['ArrowRight']);
+  const turn = clamp(axis(['ArrowLeft'], ['ArrowRight']) - joy.x, -1, 1);
   if (walking() && turn) me.yaw += turn * 1.8 * dt;
-  const stepping = walking() && (axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']) || axis(['KeyD'], ['KeyA']));
+  const stepping = walking() && (axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']) || axis(['KeyD'], ['KeyA']) || joy.y);
   // Gehen beendet die Pause; mitten in der Zeitleiste beginnt ab hier ein neuer Verlauf
   if (stepping && mode === 'ueben' && (paused || cur < hist.length - 1)) { hist.length = cur + 1; setPaused(false); }
   if (stepping && mode === 'nach' && paused) walk(dt);
@@ -1251,10 +1248,21 @@ addEventListener('pointerup', e => {
   }
 });
 addEventListener('pointercancel', () => down = null);
-for (const b of $$('[data-key]')) {
-  b.addEventListener('pointerdown', () => keys.add(b.dataset.key));
-  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => keys.delete(b.dataset.key));
-  b.addEventListener('contextmenu', e => e.preventDefault());
+// Ein Joystick für Maus, Touchpad und Finger: drücken und ziehen
+{
+  const base = $('#stick'), knob = $('#stick i'), R = 45;
+  const move = e => {
+    const r = base.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
+    const d = Math.hypot(dx, dy), k = d > R ? R / d : 1;
+    knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+    const dead = v => Math.abs(v) < .2 ? 0 : v;   // kleine Wackler ignorieren
+    joy.x = dead(dx * k / R); joy.y = dead(dy * k / R);
+  };
+  const stop = () => { joy.x = joy.y = 0; knob.style.transform = ''; base.style.cursor = ''; };
+  base.addEventListener('pointerdown', e => { base.setPointerCapture(e.pointerId); base.style.cursor = 'grabbing'; move(e); });
+  base.addEventListener('pointermove', e => { if (base.hasPointerCapture(e.pointerId)) move(e); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) base.addEventListener(ev, stop);
+  base.addEventListener('contextmenu', e => e.preventDefault());
 }
 addEventListener('keydown', e => {
   if (!focus || !$('#start').hidden || e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
@@ -1620,7 +1628,7 @@ async function openShared() {
 addEventListener('hashchange', openShared);
 
 // ---------- Start ----------
-const UI = ['#more', '#pair', '#boom', '#flash', '#top', '#time', '#attr', '#tools', '#edit', '#move', '#look', '#info', '#pip', '#present'];
+const UI = ['#more', '#pair', '#boom', '#flash', '#top', '#time', '#attr', '#tools', '#edit', '#move', '#info', '#pip', '#present'];
 function hideUI() { for (const id of UI) $(id).hidden = true; setPaused(true); keys.clear(); tool = null; drawing = false; game = null; }
 function goHome() { hideUI(); $('#start').hidden = $('#learn').hidden = $('#saved').hidden = true; $('#home').hidden = false; }
 function enter(m, fresh = true) {
@@ -1636,7 +1644,7 @@ function enter(m, fresh = true) {
   else {
     scenario('Freie Sicht');
     try { if (!localStorage.getItem('sichtweise.tour')) { localStorage.setItem('sichtweise.tour', '1');
-      info('So geht es', '1. Oben „Selbst laufen“ tippen und mit ▲ über die Straße gehen.\n2. „Fahrer“ zeigt, was der Autofahrer sieht.\n3. Unter „Situation“ Zebrastreifen, Dunkelheit und Tempo wählen.\n4. Unten zurückspulen und in Zeitlupe ansehen.\n\nSpeichern, Teilen und Fernbedienung findest du unter „⋯ Mehr“.'); } } catch {}
+      info('So geht es', '1. Oben „Selbst laufen“ tippen. Unten den Kreis drücken und nach oben ziehen: Du gehst los. Zur Seite ziehen dreht dich.\n2. „Fahrer“ zeigt, was der Autofahrer sieht.\n3. Unter „Situation“ Zebrastreifen, Dunkelheit und Tempo wählen.\n4. Unten zurückspulen und in Zeitlupe ansehen.\n\nSpeichern, Teilen und Fernbedienung findest du unter „⋯ Mehr“.'); } } catch {}
   }
 }
 let wanted = 'ueben';
