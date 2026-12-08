@@ -71,6 +71,14 @@ small{color:#5b6b84}
 .swatch.on{border-color:var(--ink)}
 #grid{position:fixed;top:60px;left:0;right:0;bottom:80px;display:grid;grid-template:1fr 1fr/1fr 1fr;gap:2px;pointer-events:none}
 #grid span{border:1px solid #fff;align-self:stretch;position:relative;font-size:12px;color:#10233f;padding:2px 8px;text-shadow:0 0 4px #fff,0 0 4px #fff;font-weight:700}
+#flash{position:fixed;inset:0;z-index:4;pointer-events:none;background:#c1121f;opacity:0;animation:flash 1.2s ease-out}
+@keyframes flash{0%{opacity:.75}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#flash{animation:none}}
+#boom{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,88vw);max-height:78vh;overflow:auto;text-align:center;border:4px solid #c1121f}
+#boom[hidden]{display:none}
+#boom canvas{width:96px;height:96px}
+#boom p{margin:8px 0;white-space:pre-line}
+#boom button{margin:4px}
 #attr{position:fixed;background:#fffd;padding:0 4px;z-index:2;left:8px;bottom:3px;font-size:11px}
 [hidden]{display:none!important}
 </style>
@@ -112,11 +120,13 @@ small{color:#5b6b84}
 
 <div id="top" hidden>
   <button id="homeBtn" aria-label="Startseite">⌂</button><button id="back">Adresse</button><button id="menu">☰ Menü</button>
-  <button data-view="map">🗺️ Oben</button><button data-view="plan">⬇️ Plan</button><button data-view="child">🧒 Kind</button><button data-view="adult">🧑 Erwachsen</button><button data-view="driver">🚗 Fahrer</button><button data-view="bike">🚲 Radfahrer</button><button data-view="split">🎞 Alle Blicke</button>
+  <button data-view="map">🗺️ Oben</button><button data-view="plan">⬇️ Plan</button><button data-view="child">🧒 Kind – selbst laufen</button><button data-view="adult">🧑 Erwachsen</button><button data-view="driver">🚗 Fahrer</button><button data-view="bike">🚲 Radfahrer</button><button data-view="split">🎞 Alle Blicke</button>
   <button id="pipBtn" class="on">🪟 2. Blick</button><button id="aerial">🛰️ Luftbild</button><button id="photo">🏠 Hausfoto</button><input type="file" id="photoFile" accept="image/*" hidden><button id="save">💾 Speichern</button><button id="shot">📷 Bild</button><button id="rec">⏺ Video</button><button id="sv">👀 Street View</button>
 </div>
 <div id="pip" hidden><span></span></div>
 <div id="info" class="box" hidden></div>
+<div id="flash" hidden></div>
+<div id="boom" class="box" role="alertdialog" aria-labelledby="boomTitle" hidden></div>
 <div id="grid" hidden><span></span><span></span><span></span><span></span></div>
 
 <div id="tools" class="box" hidden>
@@ -211,7 +221,9 @@ async function loadMap(lat, lon) {
   const a = `(around:220,${lat},${lon})`;
   const query = `[out:json][timeout:20];(way${a}[highway];way${a}[building];way${a}[barrier=hedge];node${a}[highway~"^(crossing|traffic_signals|stop|bus_stop)$"];node${a}[natural=tree];);out body geom;`;
   let err;
-  for (const host of ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']) {
+  const [one, two] = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  for (const [i, host] of [one, two, one].entries()) {
+    if (i === 2) await new Promise(done => setTimeout(done, 4000));   // kurze Überlastung abwarten
     try { return (await getJSON(host, {method: 'POST', body: new URLSearchParams({data: query})})).elements; }
     catch (e) { err = e; }
   }
@@ -764,12 +776,46 @@ function startGame() {
   game = {stood: 0, looks: [], entered: false};
   info('Spiel: Über die Straße', 'Bleib am Bordstein stehen. Wische zum Umschauen: links, rechts, links. Geh dann mit ▲, W oder Pfeil hoch, bis du drüben bist.');
 }
-function endGame(safe) {
+function endGame(safe, why) {
   const lrl = /LRL/.test(game.looks.join(''));
-  info(safe ? '🎉 Gut rübergekommen!' : '✋ Stopp! Das Auto konnte nicht mehr halten. Spule zurück und schau es dir an.',
-    `${game.stoodOk ? '✅' : '❌'} Am Bordstein angehalten\n${lrl ? '✅' : '❌'} Links – rechts – links geschaut\n${safe ? '✅' : '❌'} Sicher angekommen`);
-  const b = document.createElement('button'); b.textContent = '🔁 Nochmal'; b.onclick = startGame; $('#info').append(b);
+  const checks = `${game.stoodOk ? '✅' : '❌'} Am Bordstein angehalten\n${lrl ? '✅' : '❌'} Links – rechts – links geschaut\n${safe ? '✅' : '❌'} Sicher angekommen`;
   game = null; setPaused(true); keys.clear();
+  if (!safe) return boom(why, checks);
+  info('🎉 Gut rübergekommen!', checks);
+  $('#info').append(h('button', {textContent: '🔁 Nochmal', onclick: startGame}));
+}
+
+// ---------- Zusammenstoß: deutlich, aber ohne Verletzungen ----------
+let replay = null;   // {end, rate, again} während der Zeitlupe
+function boomOff() { $('#boom').hidden = $('#flash').hidden = true; if (replay) { $('#rate').value = replay.rate; replay = null; } }
+// Warum? Abstand des Autos in dem Moment, als die Person die Fahrbahn betrat
+function reason(m, states) {
+  const k = movers.indexOf(m);
+  if (!m.road) return 'Ein Auto kam aus der Ausfahrt. Vor Ausfahrten immer anhalten und schauen.';
+  let i = states.length - 1;
+  const onRoad = st => project(m.road, V(st.c[0], st.c[1])).dist < m.road.width / 2;
+  while (i > 0 && onRoad(states[i - 1])) i--;
+  const gap = (project(m.road, V(states[i].c[0], states[i].c[1])).s - states[i].m[k][0]) * m.dir - m.len / 2;
+  const need = stopDist(speed);
+  return gap > 0 && gap < need + (wet ? brakeDist(speed) / 2 : 0)
+    ? `Als du auf die Straße gingst, war das Auto nur noch ${m_(gap)} entfernt. Bei ${speed} km/h braucht es etwa ${m_(stopDist(speed, wet))} zum Anhalten.`
+    : 'Der Fahrer hat dich zu spät gesehen. Prüfe: War die Sicht verdeckt oder war es dunkel?';
+}
+function boom(text, checks) {
+  const again = () => boom(text, checks);
+  const sign = drawSign('206'), title = h('h2', {id: 'boomTitle', textContent: 'Stopp! Das Auto hat dich erfasst.'});
+  const slow = h('button', {textContent: '🎬 In Zeitlupe ansehen', onclick: () => {
+    const end = hist.length - 1;
+    boomOff(); setView('map'); $('#tools').hidden = $('#info').hidden = true;
+    camera.position.lerpVectors(orbit.target, camera.position, Math.max(.55, 1 / camera.aspect)); orbit.update();   // Hochformat: weiter weg
+    seek(end - 3 * HZ); replay = {end, rate: $('#rate').value, again}; $('#rate').value = '0.25'; setPaused(false);
+  }});
+  const retry = h('button', {textContent: '🔁 Neu versuchen', onclick: () => { boomOff(); if (checks) return startGame(); scenario(scene_name); placeChild(); setView('child'); resetHistory(); }});
+  const close = h('button', {textContent: 'Schließen', onclick: boomOff});
+  $('#info').hidden = true;
+  $('#boom').replaceChildren(sign, title, h('p', {textContent: text}), h('p', {textContent: checks || 'Merke: Am Bordstein anhalten. Links – rechts – links. Erst gehen, wenn alles frei ist.'}), slow, retry, close);
+  $('#flash').hidden = $('#boom').hidden = false;
+  slow.focus();
 }
 
 // ---------- Verkehr ----------
@@ -863,7 +909,9 @@ function sim(step) {
   const moved = walk(step);
   if (light.t >= 0) { light.t += step; if (light.t > 16) light.t = -1; paintLamps(); }
   for (const m of movers) drive(m, step);
-  const crash = walking() && movers.some(m => m.v > .3 && hitBy(m.obj, me.x, me.z, m.len, .25));
+  const hitter = walking() && movers.find(m => m.v > .3 && hitBy(m.obj, me.x, me.z, m.len, .25));
+  const crash = !!hitter;
+  const why = () => reason(hitter, [...hist, snapshot()]);
   if (game && walking()) {
     const a = at(focus, spot.s), r = right(a.dir).multiplyScalar(spot.side);
     const lat = (me.x - a.pos.x) * r.x + (me.z - a.pos.y) * r.y;   // + Startseite, − gegenüber
@@ -875,11 +923,11 @@ function sim(step) {
       if (lat < focus.width / 2) { game.entered = true; game.stoodOk = game.stoodMax > 1; }
       game.stoodMax = Math.max(game.stoodMax || 0, game.stood);
     }
-    if (crash) return endGame(false);
+    if (crash) return endGame(false, why());
     if (lat < -curb()) return endGame(true);
   } else if (crash) {
     setPaused(true); keys.clear();
-    info('✋ Zusammenstoß', 'Spule zurück: Wann hätte man das Auto sehen können?');
+    boom(why());
   }
 }
 
@@ -895,17 +943,18 @@ function restore(i) {
   light.t = h.l; paintLamps();
   movers.forEach((m, k) => { [m.s, m.off, m.v, m.passing, m.seen, m.braking, m.halted, m.yielding, m.stood, m.wait] = h.m[k]; if (m.exit) poseExit(m); else place(m.obj, m.road, m.s, m.dir, m.off); });
 }
-function resetHistory() { hist = [snapshot()]; cur = acc = 0; showTime(); }
+function resetHistory() { boomOff(); hist = [snapshot()]; cur = acc = 0; showTime(); }
 const last_ = () => mode === 'nach' ? Math.round(duration() * HZ) : hist.length - 1;
 function showTime() {
   $('#seek').max = last_(); $('#seek').value = cur;
   $('#clock').textContent = (cur / HZ).toFixed(1).replace('.', ',') + ' s';
 }
 function setPaused(p) { paused = p; $('#pause').textContent = p ? '▶' : '⏸'; }
-function seek(i) { game = null; setPaused(true); cur = clamp(Math.round(i), 0, last_()); restore(cur); showTime(); }
+function seek(i) { boomOff(); game = null; setPaused(true); cur = clamp(Math.round(i), 0, last_()); restore(cur); showTime(); }
 function tick() {
   if (mode === 'nach') { walk(1 / HZ); if (cur >= last_()) setPaused(true); else restore(++cur); return; }
   if (cur < hist.length - 1) { restore(++cur); return; }        // Wiedergabe
+  if (replay && cur >= replay.end) { const {again} = replay; setPaused(true); boomOff(); again(); return; }
   sim(1 / HZ);
   hist.push(snapshot());
   if (hist.length > MAX) hist.shift();
@@ -1315,7 +1364,7 @@ function showSaved() {
 }
 
 // ---------- Start ----------
-const UI = ['#top', '#time', '#attr', '#tools', '#edit', '#move', '#look', '#info', '#pip', '#present'];
+const UI = ['#boom', '#flash', '#top', '#time', '#attr', '#tools', '#edit', '#move', '#look', '#info', '#pip', '#present'];
 function hideUI() { for (const id of UI) $(id).hidden = true; setPaused(true); keys.clear(); tool = null; drawing = false; game = null; }
 function goHome() { hideUI(); $('#start').hidden = $('#learn').hidden = $('#saved').hidden = true; $('#home').hidden = false; }
 function enter(m, fresh = true) {
@@ -1352,7 +1401,7 @@ async function open(lat, lon, elements) {
     markHome(); say(''); enter(wanted);
   } catch (e) {
     console.error(e);
-    say('Der Kartenserver antwortet nicht (' + e.message + '). Bitte in einer Minute erneut versuchen oder die Demo-Straße öffnen. In einer Dateivorschau sind Kartenabrufe oft gesperrt.');
+    say('Der kostenlose Kartenserver ist gerade überlastet oder nicht erreichbar. Bitte in einer Minute noch einmal auf die Adresse tippen oder die Demo-Straße öffnen.');
   }
 }
 $('#form').onsubmit = async e => {
