@@ -50,6 +50,10 @@ small{color:#5b6b84}
 .bar span{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden}
 #top{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 #top button{flex:none}
+.seg{display:flex;flex:none;background:#ffffffb0;border-radius:12px;padding:2px;gap:2px}
+.seg button{box-shadow:none}
+#more{top:60px;right:8px;width:min(560px,94vw);max-height:70vh;overflow:auto;z-index:3}
+@media (max-width:640px){#top .t{display:none}#top .on .t{display:inline}#top button{padding:9px 10px;font-size:18px}}
 #tools,#edit,#present{left:8px;right:8px;bottom:80px;max-height:36vh;overflow:auto}
 #present{display:flex;gap:8px;align-items:center}
 #present div{flex:1;min-width:0}
@@ -129,9 +133,15 @@ small{color:#5b6b84}
 </div>
 
 <div id="top" hidden>
-  <button id="homeBtn" aria-label="Startseite">⌂</button><button id="back">Adresse</button><button id="pairBtn">📱 Fernbedienung</button><button id="menu">☰ Menü</button>
-  <button data-view="map">🗺️ Oben</button><button data-view="plan">⬇️ Plan</button><button data-view="child">🧒 Kind – selbst laufen</button><button data-view="adult">🧑 Erwachsen</button><button data-view="driver">🚗 Fahrer</button><button data-view="bike">🚲 Radfahrer</button><button data-view="split">🎞 Alle Blicke</button>
-  <button id="pipBtn" class="on">🪟 2. Blick</button><button id="aerial">🛰️ Luftbild</button><button id="photo">🏠 Hausfoto</button><input type="file" id="photoFile" accept="image/*" hidden><button id="save">💾 Speichern</button><button id="share">📤 Teilen</button><button id="shot">📷 Bild</button><button id="rec">⏺ Video</button><button id="sv">👀 Street View</button>
+  <button id="homeBtn" aria-label="Startseite">⌂</button>
+  <span class="seg" role="group" aria-label="Blick"><button data-view="map" aria-label="Oben">🗺️<span class="t"> Oben</span></button><button data-view="child" aria-label="Selbst laufen">🧒<span class="t"> Selbst laufen</span></button><button data-view="driver" aria-label="Fahrer">🚗<span class="t"> Fahrer</span></button><button data-view="bike" aria-label="Rad">🚲<span class="t"> Rad</span></button><button data-view="split" aria-label="Alle Blicke">🎞<span class="t"> Alle Blicke</span></button></span>
+  <button id="menu" aria-label="Situation">🎛<span class="t"> Situation</span></button><button id="moreBtn" aria-expanded="false" aria-label="Mehr">⋯<span class="t"> Mehr</span></button>
+</div>
+<div id="more" class="box" hidden>
+  <div class="row"><b>Ort</b><button id="back">📍 Andere Adresse</button><button id="sv">👀 Street View</button><button id="aerial">🛰️ Luftbild</button><button id="photo">🏠 Hausfoto</button><input type="file" id="photoFile" accept="image/*" hidden></div>
+  <div class="row"><b>Blick</b><button data-view="plan">⬇️ Plan von oben</button><button data-view="adult">🧑 Als Erwachsener</button><button id="pipBtn" class="on">🪟 Kleiner 2. Blick</button></div>
+  <div class="row"><b>Sichern</b><button id="save">💾 Speichern</button><button id="share">📤 Teilen</button><button id="shot">📷 Bild</button><button id="rec">⏺ Video</button></div>
+  <div class="row"><b>Steuern</b><button id="pairBtn">📱 Handy als Fernbedienung</button></div>
 </div>
 <div id="pip" hidden><span></span></div>
 <div id="info" class="box" hidden></div>
@@ -147,8 +157,8 @@ small{color:#5b6b84}
 
 <div id="tools" class="box" hidden>
   <div class="row"><b>Situation</b><span id="scen" class="row"></span><button id="game">🎮 Spiel: Über die Straße</button><button id="press" hidden>🚦 Ampelknopf drücken</button></div>
-  <div class="row"><b>Hinstellen</b>
-    <button data-place="drive">🚗 Fährt</button><button data-place="park">🅿️ Parkt</button><button data-place="van">🚚 Transporter</button><button data-place="bike">🚲 Rad</button><button data-place="person">🚶 Person</button><button data-place="spot">📍 Übungsstelle</button><button id="clear">🗑 Leeren</button></div>
+  <details><summary>Eigene Fahrzeuge hinstellen</summary><div class="row"><b>Hinstellen</b>
+    <button data-place="drive">🚗 Fährt</button><button data-place="park">🅿️ Parkt</button><button data-place="van">🚚 Transporter</button><button data-place="bike">🚲 Rad</button><button data-place="person">🚶 Person</button><button data-place="spot">📍 Übungsstelle</button><button id="clear">🗑 Leeren</button></div></details>
   <div class="row"><b>Sicht</b>
     <button data-sky="day">☀️ Tag</button><button data-sky="dusk">🌆 Dämmerung</button><button data-sky="night">🌙 Nacht</button><button data-sky="fog">🌫️ Nebel</button><button id="rain">🌧 Nässe</button></div>
   <div class="row"><b>Kleidung</b><button data-wear="dark">Dunkel</button><button data-wear="light">Hell</button><button data-wear="reflect">🦺 Reflektoren</button><small id="sightText"></small></div>
@@ -1227,7 +1237,7 @@ addEventListener('pointerup', e => {
   if (tool === 'photo') {
     const onHouse = ray.intersectObjects(buildings.map(b => b.mesh))[0];
     const ph = {x: onHouse?.point.x ?? q.x, z: onHouse?.point.z ?? q.y, url: pendingPhoto};
-    if (addPhoto(ph)) { tool = null; info('Hausfoto', 'Angebracht. Schau es dir in der Ansicht „Kind“ an.'); }
+    if (addPhoto(ph)) { tool = null; info('Hausfoto', 'Angebracht. Schau es dir mit „Selbst laufen“ an.'); }
     return;
   }
   if (mode === 'nach') return editTap(q);
@@ -1315,6 +1325,8 @@ $('#sv').onclick = () => {
   if (!origin.lat && !origin.lon) return info('Street View', 'Die Demo-Straße gibt es nicht wirklich.');
   window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}`, '_blank', 'noopener');
 };
+$('#moreBtn').onclick = () => { const m = $('#more'); m.hidden = !m.hidden; $('#moreBtn').setAttribute('aria-expanded', !m.hidden); };
+$('#more').addEventListener('click', e => { if (e.target.closest('button')) $('#more').hidden = true; });
 $('#menu').onclick = () => { const p = $(mode === 'nach' ? '#edit' : '#tools'); p.hidden = !p.hidden; };
 $('#clear').onclick = () => { game = null; setFeature(null); clearActors(); applySettings(); };
 $('#game').onclick = startGame;
@@ -1608,11 +1620,12 @@ async function openShared() {
 addEventListener('hashchange', openShared);
 
 // ---------- Start ----------
-const UI = ['#pair', '#boom', '#flash', '#top', '#time', '#attr', '#tools', '#edit', '#move', '#look', '#info', '#pip', '#present'];
+const UI = ['#more', '#pair', '#boom', '#flash', '#top', '#time', '#attr', '#tools', '#edit', '#move', '#look', '#info', '#pip', '#present'];
 function hideUI() { for (const id of UI) $(id).hidden = true; setPaused(true); keys.clear(); tool = null; drawing = false; game = null; }
 function goHome() { hideUI(); $('#start').hidden = $('#learn').hidden = $('#saved').hidden = true; $('#home').hidden = false; }
 function enter(m, fresh = true) {
   mode = m; hideUI();
+  $('#menu .t').textContent = m === 'nach' ? ' Bearbeiten' : ' Situation';
   $('#home').hidden = $('#start').hidden = true;
   for (const id of ['#top', '#time', '#attr']) $(id).hidden = false;
   $(m === 'nach' ? '#edit' : '#tools').hidden = false;
@@ -1620,7 +1633,11 @@ function enter(m, fresh = true) {
   setView(m === 'nach' ? 'plan' : 'map');
   if (!fresh) return;
   if (m === 'nach') { sky = 'day'; wet = false; applySettings(); refresh(); setPaused(true); info('Nachstellen', '1. Fahrzeuge hinstellen\n2. Name und Farbe wählen\n3. Weg zeichnen, Tempo einstellen\n4. Abspielen und speichern'); }
-  else scenario('Freie Sicht');
+  else {
+    scenario('Freie Sicht');
+    try { if (!localStorage.getItem('sichtweise.tour')) { localStorage.setItem('sichtweise.tour', '1');
+      info('So geht es', '1. Oben „Selbst laufen“ tippen und mit ▲ über die Straße gehen.\n2. „Fahrer“ zeigt, was der Autofahrer sieht.\n3. Unter „Situation“ Zebrastreifen, Dunkelheit und Tempo wählen.\n4. Unten zurückspulen und in Zeitlupe ansehen.\n\nSpeichern, Teilen und Fernbedienung findest du unter „⋯ Mehr“.'); } } catch {}
+  }
 }
 let wanted = 'ueben';
 function go(target) {
