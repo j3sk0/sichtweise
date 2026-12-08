@@ -1420,11 +1420,12 @@ $('#delay').onchange = e => { selected.delay = clamp(+e.target.value || 0, 0, 60
 
 // ---------- Speichern, Laden, Vorführen ----------
 const KEY = 'sichtweise.v1';
+let request = '';   // Bitte des Absenders, z. B. einer Versicherung
 const readAll = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
 const writeAll = list => { try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; } };
 const snapshotScene = name => ({
   v: 1, name, mode, origin, elements: mapData, spot: {road: roads.indexOf(focus), s: spot.s, side: spot.side},
-  sky, speed, wet, wear, feature, note: $('#note').value, scene: scene_name,
+  sky, speed, wet, wear, feature, note: $('#note').value, scene: scene_name, request: mode === 'nach' ? request : '',
   setup: mode === 'ueben' ? setup : [], signs, photos,
   items: items.map(({kind, name, color, pts, dir, speed, delay}) => ({kind, name, color, pts, dir, speed, delay}))
 });
@@ -1432,6 +1433,7 @@ const snapshotScene = name => ({
 function valid(d) {
   const num = Number.isFinite, pair = p => Array.isArray(p) && p.length === 2 && p.every(num);
   return d?.v === 1 && typeof d.name === 'string' && ['ueben', 'nach'].includes(d.mode) && num(d.origin?.lat) && num(d.origin?.lon)
+    && d.name.length <= 100 && (d.request === undefined || typeof d.request === 'string' && d.request.length <= 500)
     && Array.isArray(d.elements) && d.elements.length < 20000 && num(d.spot?.s) && num(d.spot.road) && num(d.speed) && ['day', 'dusk', 'night', 'fog'].includes(d.sky) && ['dark', 'light', 'reflect'].includes(d.wear)
     && [null, 'zebra', 'island', 'light', 'stop', 'drive'].includes(d.feature)
     && Array.isArray(d.setup) && d.setup.length < 100 && d.setup.every(a => LEN[a.kind] && num(a.s) && num(a.road))
@@ -1449,6 +1451,7 @@ function loadScene(d) {
   enter(d.mode, false);
   sky = d.sky; speed = d.speed; wet = !!d.wet; wear = d.wear; scene_name = d.scene;
   $('#note').value = String(d.note || '').slice(0, 2000);
+  request = d.request || '';
   if (d.mode === 'ueben') {
     setFeature(d.feature);
     for (const a of d.setup) if (roads[a.road]) addActor(a.kind, roads[a.road], a.s, a.dir < 0 ? -1 : 1);
@@ -1475,10 +1478,10 @@ $('#save').onclick = () => {
   box.hidden = false;
 };
 let presentAt = -1;
-function present(i) {
+async function present(i) {
   const list = readAll();
   presentAt = (i + list.length) % list.length;
-  loadScene(list[presentAt]);
+  if (!await openSaved(list[presentAt])) return;
   $('#tools').hidden = $('#edit').hidden = true; $('#present').hidden = false;
   $('#presentText').textContent = `${presentAt + 1} / ${list.length} · ${list[presentAt].name}`;
 }
@@ -1489,14 +1492,20 @@ function showSaved() {
   const list = readAll(), file = h('input', {type: 'file', accept: '.json,application/json'}), msg = h('p');
   file.onchange = async () => {
     try {
-      const d = JSON.parse(await file.files[0].text());
-      if (!valid(d)) throw new Error('Format');
-      writeAll([...readAll(), d]); loadScene(d);
+      const data = JSON.parse(await file.files[0].text()), many = Array.isArray(data);
+      const entries = many ? data : [data];
+      if (!entries.length || !entries.every(valid)) throw new Error('Format');
+      const result = keep(entries);
+      if (!many) return openSaved(data);
+      showSaved(); $('#saved').prepend(h('p', {textContent: result}));
     } catch { msg.textContent = 'Diese Datei ist keine gespeicherte Situation.'; }
   };
   $('#saved').replaceChildren(
     ...(list.length ? [h('button', {textContent: '▶ Alle vorführen', className: 'on', onclick: () => present(0)})] : [h('p', {textContent: 'Noch nichts gespeichert.'})]),
-    ...list.map((d, i) => h('div', {className: 'row'}, h('button', {textContent: `${d.mode === 'nach' ? '📐' : '🚸'} ${d.name}`, onclick: () => valid(d) && loadScene(d)}), h('button', {textContent: '📤', ariaLabel: 'Teilen', onclick: async e => { const b = e.currentTarget; if (valid(d)) b.textContent = await shareScene(d) || '📤'; }}), h('button', {textContent: '🗑', ariaLabel: 'Löschen', onclick: e => { const b = e.currentTarget; if (b.textContent === '🗑') return b.textContent = 'Wirklich löschen?'; list.splice(i, 1); writeAll(list); showSaved(); }}))),
+    ...list.map((d, i) => h('div', {className: 'row'}, h('button', {textContent: `${d.mode === 'nach' ? '📐' : '🚸'} ${d.name}`, onclick: () => openSaved(d)}), h('button', {textContent: '📤', ariaLabel: 'Teilen', onclick: async e => { const b = e.currentTarget; if (valid(d)) b.textContent = await shareScene(d) || '📤'; }}), h('button', {textContent: '🗑', ariaLabel: 'Löschen', onclick: e => { const b = e.currentTarget; if (b.textContent === '🗑') return b.textContent = 'Wirklich löschen?'; list.splice(i, 1); writeAll(list); showSaved(); }}))),
+    ...(list.length ? [h('div', {className: 'row'},
+      h('button', {textContent: '📚 Sammlung teilen', onclick: async () => msg.textContent = await shareLibrary(list)}),
+      h('button', {textContent: '⬇️ Sammlung als Datei', onclick: () => download('sichtweise-sammlung.json', new Blob([JSON.stringify(list)], {type: 'application/json'}))}))] : []),
     h('p', {textContent: 'Datei öffnen:'}), file, msg);
   $('#saved').hidden = false;
 }
@@ -1506,10 +1515,11 @@ function showSaved() {
 // shortcut: ändert sich OpenStreetMap, können Fahrzeuge auf einer Nachbarstraße landen; dann Straßen-IDs statt Nummern speichern.
 const PAGE = 'https://j3sk0.github.io/sichtweise/';
 const pipe = (bytes, stream) => new Blob([bytes]).stream().pipeThrough(stream);
-async function sceneLink({elements, photos, ...d}) {
-  const packed = new Uint8Array(await new Response(pipe(JSON.stringify(d), new CompressionStream('deflate-raw'))).arrayBuffer());
+const slim = ({elements, photos, ...d}) => d;
+async function makeLink(kind, data) {
+  const packed = new Uint8Array(await new Response(pipe(JSON.stringify(data), new CompressionStream('deflate-raw'))).arrayBuffer());
   const code = btoa(String.fromCharCode(...packed)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return (location.protocol.startsWith('http') ? location.href.split('#')[0] : PAGE) + '#s=' + code;
+  return (location.protocol.startsWith('http') ? location.href.split('#')[0] : PAGE) + '#' + kind + '=' + code;
 }
 async function readLink(code) {
   if (code.length > 30000) throw new Error('zu groß');
@@ -1521,38 +1531,79 @@ async function readLink(code) {
   }
   return JSON.parse(await new Blob(parts).text());
 }
-async function shareScene(d) {
-  const url = await sceneLink(d);
-  try { if (navigator.share) { await navigator.share({title: 'SichtWeise: ' + d.name, url}); return '✅ Geteilt.'; } }
+async function send(title, url) {
+  try { if (navigator.share) { await navigator.share({title: 'SichtWeise: ' + title, url}); return '✅ Geteilt.'; } }
   catch (e) { if (e.name === 'AbortError') return ''; }
   try { await navigator.clipboard.writeText(url); return '✅ Link kopiert.'; }
   catch { prompt('Diesen Link kopieren:', url); return ''; }
 }
-$('#share').onclick = () => {
+const shareScene = async d => send(d.name, await makeLink('s', slim(d)));
+async function shareLibrary(list) {
+  const url = await makeLink('l', {list: list.map(slim)});
+  return url.length > 30000 || list.length > 50 ? 'Zu groß für einen Link. Nimm „Sammlung als Datei“.' : send('Sammlung', url);
+}
+function openShare() {
   const box = $('#info'), done = h('p'), name = h('input', {type: 'text', maxLength: 60, value: mode === 'nach' ? 'Unfallskizze' : scene_name, ariaLabel: 'Name der Situation'});
-  box.replaceChildren(h('b', {textContent: 'Situation teilen'}), name,
-    h('p', {textContent: 'Wer den Link hat, sieht den Ort und deine Notiz. Fotos werden nicht mitgeschickt.'}),
-    h('button', {textContent: '📤 Link verschicken', onclick: async () => done.textContent = await shareScene(snapshotScene(name.value || 'Situation'))}),
+  const ask = h('textarea', {rows: 3, maxLength: 500, value: request, placeholder: 'Optional: Bitte an den Empfänger, z. B. „Bitte stellen Sie dar, wie es passiert ist.“', ariaLabel: 'Bitte an den Empfänger'});
+  box.replaceChildren(h('b', {textContent: 'Situation teilen'}), name, ...(mode === 'nach' ? [ask] : []),
+    h('p', {textContent: 'Wer den Link hat, sieht den Ort, deine Notiz und die Bitte. Fotos werden nicht mitgeschickt.'}),
+    h('button', {textContent: '📤 Link verschicken', onclick: async () => { if (mode === 'nach') request = ask.value.trim(); done.textContent = await shareScene(snapshotScene(name.value || 'Situation')); }}),
     done, h('button', {textContent: 'Schließen', onclick: () => box.hidden = true}));
   box.hidden = false;
-};
+}
+$('#share').onclick = openShare;
+
+// Empfangene Situationen kommen ohne Karte an; sie wird beim Öffnen geladen
+const maps = new Map();
+async function withMap(d) {
+  if (d.elements?.length) return d;
+  const {lat, lon} = d.origin, key = lat + ',' + lon;
+  if (!maps.has(key)) maps.set(key, lat || lon ? await loadMap(lat, lon) : demoData());
+  return {...d, elements: maps.get(key)};
+}
+async function openSaved(d) {
+  if (!valid(d)) return false;
+  try { loadScene(await withMap(d)); return true; }
+  catch { alert('Der Kartenserver antwortet gerade nicht. Bitte in einer Minute noch einmal versuchen.'); return false; }
+}
+// Neue Einträge anhängen, Doppelte überspringen
+function keep(entries) {
+  const list = readAll(), known = new Set(list.map(d => JSON.stringify(slim(d))));
+  const fresh = entries.filter(d => !known.has(JSON.stringify(slim(d))));
+  if (!writeAll([...list, ...fresh])) return 'Speicher voll oder gesperrt.';
+  return `✅ ${fresh.length} gespeichert` + (fresh.length < entries.length ? `, ${entries.length - fresh.length} hattest du schon.` : '.');
+}
+const received = d => d && typeof d === 'object' ? {...d, elements: [], photos: []} : null;
 async function openShared() {
-  const code = /^#s=([\w-]+)$/.exec(location.hash)?.[1];
+  const [, kind, code] = /^#([sl])=([\w-]+)$/.exec(location.hash) || [];
   if (!code) return;
-  hideUI(); $('#home').hidden = $('#learn').hidden = true; $('#start').hidden = false; say('Geteilte Situation wird geladen …');
-  let d;
+  hideUI(); $('#home').hidden = $('#learn').hidden = true; $('#start').hidden = false; say('Geteilter Inhalt wird geladen …');
+  let list;
   try {
-    d = {...await readLink(code), elements: [], photos: []};
-    if (!valid(d)) throw new Error('Format');
+    const data = await readLink(code);
+    list = (kind === 'l' ? data.list.slice(0, 50) : [data]).map(received);
+    if (!list.length || !list.every(valid)) throw new Error('Format');
   } catch { return say('Dieser Link ist unvollständig oder beschädigt.'); }
-  try { d.elements = d.origin.lat || d.origin.lon ? await loadMap(d.origin.lat, d.origin.lon) : demoData(); }
-  catch { return say('Der Kartenserver antwortet gerade nicht. Lade die Seite in einer Minute neu.'); }
-  say(''); loadScene(d);
-  if ($('#top').hidden) return say('An diesem Ort wurde keine Straße gefunden.');
-  history.replaceState(null, '', location.pathname + location.search);
   const done = h('p');
-  info('📬 ' + d.name.slice(0, 60), d.mode === 'nach' ? String(d.note || '') : SCENARIOS[d.scene]?.text || '');
-  $('#info').append(h('button', {textContent: '💾 Bei mir speichern', onclick: () => done.textContent = writeAll([...readAll(), d]) ? '✅ Gespeichert' : 'Speicher voll oder gesperrt.'}), done);
+  if (kind === 'l') {   // Sammlung: erst zeigen, dann auf Wunsch übernehmen
+    say(''); history.replaceState(null, '', location.pathname + location.search);
+    goHome(); showSaved();
+    $('#saved').prepend(h('div', {id: 'offer'}, h('b', {textContent: `📬 Sammlung mit ${list.length} Situationen`}),
+      h('p', {textContent: list.map(d => d.name).join(' · ')}),
+      h('button', {textContent: '💾 Alle übernehmen', onclick: () => { const msg = keep(list); showSaved(); $('#saved').prepend(h('p', {textContent: msg})); }})));
+    $('#offer').scrollIntoView();   // sonst liegt das Angebot unter den Kacheln
+    return;
+  }
+  const d = list[0];
+  if (!await openSaved(d)) return say('Der Kartenserver antwortet gerade nicht. Lade die Seite in einer Minute neu.');
+  if ($('#top').hidden) { $('#start').hidden = false; return say('An diesem Ort wurde keine Straße gefunden.'); }
+  say(''); history.replaceState(null, '', location.pathname + location.search);
+  const asked = d.mode === 'nach' && d.request, open = asked && d.items.length === 0;
+  info('📬 ' + d.name,
+    (asked ? `Bitte des Absenders (nicht geprüft):\n${d.request}\n\n` : '')
+    + (open ? 'So geht es: unten Fahrzeug wählen, auf die Straße tippen, „Weg zeichnen“. Danach „Antwort verschicken“.' : d.mode === 'nach' ? String(d.note || '') : SCENARIOS[d.scene]?.text || ''));
+  if (asked) $('#info').append(h('button', {textContent: '📤 Antwort verschicken', onclick: openShare}));
+  $('#info').append(h('button', {textContent: '💾 Bei mir speichern', onclick: () => done.textContent = keep([d])}), done);
 }
 addEventListener('hashchange', openShared);
 
@@ -1565,7 +1616,7 @@ function enter(m, fresh = true) {
   $('#home').hidden = $('#start').hidden = true;
   for (const id of ['#top', '#time', '#attr']) $(id).hidden = false;
   $(m === 'nach' ? '#edit' : '#tools').hidden = false;
-  setFeature(null); clearActors(); signs = []; signGroup.clear(); $('#note').value = ''; mark('place', null); mark('add', null);
+  setFeature(null); clearActors(); request = ''; signs = []; signGroup.clear(); $('#note').value = ''; mark('place', null); mark('add', null);
   setView(m === 'nach' ? 'plan' : 'map');
   if (!fresh) return;
   if (m === 'nach') { sky = 'day'; wet = false; applySettings(); refresh(); setPaused(true); info('Nachstellen', '1. Fahrzeuge hinstellen\n2. Name und Farbe wählen\n3. Weg zeichnen, Tempo einstellen\n4. Abspielen und speichern'); }
