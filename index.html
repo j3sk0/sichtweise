@@ -234,8 +234,8 @@ const CAR_ROADS = /^(motorway|trunk|primary|secondary|tertiary|unclassified|resi
 const WIDTH = {motorway: 11, trunk: 9, primary: 7.5, secondary: 7, tertiary: 6.5, residential: 5.5, unclassified: 5, living_street: 5, service: 3.5, pedestrian: 4, track: 2.8, cycleway: 2, footway: 1.8, path: 1.4, steps: 1.8};
 const widthOf = t => parseFloat(t.width) || WIDTH[t.highway?.replace('_link', '')] || 3;
 
-async function getJSON(url, opt) {
-  const r = await fetch(url, {...opt, signal: AbortSignal.timeout(25000)});
+async function getJSON(url, opt, wait = 25000) {
+  const r = await fetch(url, {...opt, signal: AbortSignal.timeout(wait)});
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
@@ -247,7 +247,8 @@ async function loadMap(lat, lon) {
   const hosts = ['https://overpass-api.de/api/interpreter', 'https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
   for (const [i, host] of [...hosts, ...hosts].entries()) {
     if (i === hosts.length) await new Promise(done => setTimeout(done, 4000));
-    try { return (await getJSON(host, {method: 'POST', body: new URLSearchParams({data: query})})).elements; }
+    // erste Runde: nicht lange auf einen vollen Server warten
+    try { return (await getJSON(host, {method: 'POST', body: new URLSearchParams({data: query})}, i < hosts.length ? 8000 : 25000)).elements; }
     catch (e) { err = e; }
   }
   throw err;
