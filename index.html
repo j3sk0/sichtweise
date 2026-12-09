@@ -804,7 +804,7 @@ function drawRoute() {
   if (!route) return;
   const p = makePath(route.pts);
   if (p.len > 0) ribbon(p, 1.1, .18, ROUTE_MAT, 0, 0, p.len, routeGroup).castShadow = false;
-  route.dangers.forEach((d, i) => { cyl(.05, 2.6, 0xc1121f, d.p.x, 1.3, d.p.y, routeGroup); label(`${i + 1} Straße`, '#c1121f', d.p.x, 3.1, d.p.y, routeGroup, 2.8); });
+  route.dangers.forEach((d, i) => { cyl(.05, 2.6, 0xc1121f, d.p.x, 1.3, d.p.y, routeGroup); label(`${i + 1} ${d.road.tags.highway === 'service' ? 'Einfahrt' : 'Straße'}`, '#c1121f', d.p.x, 3.1, d.p.y, routeGroup, 2.8); });
   const [a, b] = [route.pts[0], route.pts.at(-1)];
   label('🏠 Start', '#1b7f3b', a.x, 3, a.y, routeGroup, 2.6); label('🏁 ' + route.name.slice(0, 24), '#10233f', b.x, 3.4, b.y, routeGroup, 4);
 }
@@ -813,7 +813,11 @@ function setRoute(goal, name) {
   if (!r || r.pts.length < 2) return info('🎒 Schulweg', 'Dorthin habe ich keinen Weg in der Karte gefunden.');
   route = {...r, name, len: makePath(r.pts).len};
   drawRoute();
-  info(`🎒 Schulweg: ${name}`, `${Math.round(route.len)} m, etwa ${Math.max(1, Math.round(route.len / 70))} Minuten zu Fuß.\n${route.dangers.length ? `${route.dangers.length}× überquerst du eine Straße (rot markiert).` : 'Unterwegs musst du keine Straße überqueren.'}\n\nDer Weg ist berechnet, nicht geprüft: Geh ihn einmal mit deinem Kind ab.`);
+  const xs = route.pts.map(p => p.x), zs = route.pts.map(p => p.y), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  const size = Math.max(40, Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
+  setView('map'); orbit.target.set(cx, 0, cz); camera.position.set(cx, size * 1.1, cz + size * .45); orbit.update();
+  const drive = route.dangers.filter(d => d.road.tags.highway === 'service').length, street = route.dangers.length - drive;
+  info(`🎒 Schulweg: ${name}`, `${Math.round(route.len)} m, etwa ${Math.max(1, Math.round(route.len / 70))} Minuten zu Fuß.\n${route.dangers.length ? `Rot markiert: ${street}× überquerst du eine Straße${drive ? `, ${drive}× eine Einfahrt` : ''}.` : 'Unterwegs musst du keine Straße überqueren.'}\n\nDer Weg ist berechnet, nicht geprüft: Geh ihn einmal mit deinem Kind ab.`);
   $('#info').append(h('button', {textContent: '🚶 Ganzen Weg gehen', className: 'on', onclick: walkRoute}),
     ...route.dangers.map((d, i) => h('button', {textContent: `▶ Stelle ${i + 1} üben`, onclick: () => { setSpot(d.p); scenario('Freie Sicht'); }})),
     h('button', {textContent: '🗑 Weg entfernen', onclick: () => { route = null; drawRoute(); $('#info').hidden = true; }}));
