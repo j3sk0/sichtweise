@@ -243,9 +243,10 @@ async function loadMap(lat, lon) {
   const a = `(around:220,${lat},${lon})`;
   const query = `[out:json][timeout:20];(way${a}[highway];way${a}[building];way${a}[barrier=hedge];node${a}[highway~"^(crossing|traffic_signals|stop|bus_stop)$"];node${a}[natural=tree];);out body geom;`;
   let err;
-  const [one, two] = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-  for (const [i, host] of [one, two, one].entries()) {
-    if (i === 2) await new Promise(done => setTimeout(done, 4000));   // kurze Überlastung abwarten
+  // Öffentliche Server sind oft voll; der nächste Server übernimmt, dann eine zweite Runde nach kurzer Pause
+  const hosts = ['https://overpass-api.de/api/interpreter', 'https://overpass.openstreetmap.fr/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  for (const [i, host] of [...hosts, ...hosts].entries()) {
+    if (i === hosts.length) await new Promise(done => setTimeout(done, 4000));
     try { return (await getJSON(host, {method: 'POST', body: new URLSearchParams({data: query})})).elements; }
     catch (e) { err = e; }
   }
