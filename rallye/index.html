@@ -1383,5 +1383,29 @@ if (matchMedia('(pointer:coarse)').matches) {
   document.addEventListener('contextmenu', e => e.preventDefault());
 }
 </script>
+<style>
+/* Handy hochkant: Start und Rollenwahl ohne Scrollen */
+@media(pointer:coarse) and (orientation:portrait){
+  #s-start>p,#s-start>h2,#s-start>.chips,#s-start>.loc{display:none}
+  #s-start .row{margin-top:10px}
+  #s-start #btnStart{width:100%;font-size:20px;padding:16px}
+  body:has(#s-char.active) header,body:has(#s-char.active) .foot{display:none}
+  #s-char{padding:8px!important}
+  #s-char h2{font-size:17px;margin:0 0 6px}
+  #s-char .row{margin-top:6px!important;gap:6px}
+  #s-char .row .btn{padding:8px 14px;font-size:14px}
+  #s-char label{font-size:0}
+  #diff{font-size:13px;padding:6px}
+  #grid{margin-top:6px}
+  .grid{gap:5px!important}
+  .char{padding:4px!important;font-size:11px;line-height:1.2}
+  .char{text-align:left!important}
+  .char canvas{width:36px!important;height:36px!important;float:left;margin:0 5px 0 0!important}
+  .char b{font-size:12.5px;display:block}
+  .char small{font-size:10px!important}
+  .char .skill{font-size:10px;margin-top:1px}
+  .char .stats{font-size:9px;margin-top:1px}
+}
+</style>
 </body>
 </html>
