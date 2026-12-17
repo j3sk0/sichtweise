@@ -1354,5 +1354,33 @@ requestAnimationFrame(introLoop);
 buildChars();
 showScreen('start');
 </script>
+<style>
+/* Nur Handy (Touch) */
+@media(pointer:coarse){
+  *{-webkit-tap-highlight-color:transparent}
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none}
+  input{-webkit-user-select:text;user-select:text}
+  #btnNext{display:none}
+  .grid{grid-template-columns:repeat(3,1fr)!important;gap:6px!important}
+  .char{padding:5px 2px!important;font-size:10px;letter-spacing:-.02em;min-width:0;overflow-wrap:anywhere}
+  #diff{max-width:100%}
+  #s-char label{width:100%;min-width:0}
+  .char canvas{width:100%;height:auto}
+  .char small,.char .stats,.char .skill{display:none}
+  body.ingame .foot{display:none}
+  #hudbar{flex-wrap:nowrap;font-size:12px;gap:3px}
+  #hudbar span,#hudbar button{padding:4px 6px;white-space:nowrap;font-size:12px}
+  .controls button{flex:1;min-width:0;height:66px;touch-action:none}
+}
+</style>
+<script>
+// Handy: Schwierigkeit über die Rollen, Tipp auf eine Figur startet sofort
+if (matchMedia('(pointer:coarse)').matches) {
+  $('grid').before($('diff').closest('.row'));
+  $('grid').addEventListener('click', e => { if (e.target.closest('.char')) startGame(); });
+  document.querySelector('#s-char h2').textContent = 'Tippe deine Rolle an und los!';
+  document.addEventListener('contextmenu', e => e.preventDefault());
+}
+</script>
 </body>
 </html>
